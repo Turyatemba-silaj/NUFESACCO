@@ -16,9 +16,23 @@ if DEPLOYED:
     SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
     DEBUG = False
 
-    deployment_host = os.environ["DJANGO_ALLOWED_HOST"].strip()
-    ALLOWED_HOSTS = [deployment_host]
-    CSRF_TRUSTED_ORIGINS = [f"https://{deployment_host}"]
+        ALLOWED_HOSTS = [
+        host.strip()
+        for variable in (
+            "DJANGO_ALLOWED_HOST",
+            "VERCEL_PROJECT_PRODUCTION_URL",
+            "VERCEL_URL",
+            "VERCEL_BRANCH_URL",
+        )
+        if (host := os.environ.get(variable, "")).strip()
+    ]
+
+    if not ALLOWED_HOSTS:
+        raise RuntimeError(
+            "Set DJANGO_ALLOWED_HOST to the hostname shown in Vercel Domains."
+        )
+
+    CSRF_TRUSTED_ORIGINS = [f"https://{host}" for host in ALLOWED_HOSTS]
 
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
