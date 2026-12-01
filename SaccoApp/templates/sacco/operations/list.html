@@ -1,0 +1,51 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}{{ module.title }}{% endblock %}
+{% block content %}
+<p style="margin-bottom:1rem"><a href="{% url 'sacco_operations:home' %}">Operations</a></p>
+<div class="heading">
+  <h1>{{ module.title }}</h1>
+  {% if can_add_operation %}
+    <a class="button" href="{% url 'sacco_operations:record-add' module.key %}">Add record</a>
+  {% endif %}
+  {% if module.key == "branches" and can_add_branch %}
+    <a class="button" href="{% url 'sacco_operations:branch-add' %}">Add branch</a>
+  {% endif %}
+</div>
+<div class="card">
+  <div class="scroll" tabindex="0" role="region" aria-label="{{ module.title }}">
+    <table>
+      <thead>
+        <tr>
+          {% for heading in headings %}<th scope="col">{{ heading|capfirst }}</th>{% endfor %}
+          {% if module.key == "branches" and can_change_branch %}<th scope="col">Actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for pk, cells in rows %}
+          <tr>
+            {% for cell in cells %}<td>{{ cell|default_if_none:"?" }}</td>{% endfor %}
+            {% if module.key == "branches" and can_change_branch %}
+              <td><a href="{% url 'sacco_operations:branch-edit' pk %}">Edit</a></td>
+            {% endif %}
+          </tr>
+        {% empty %}
+          <tr><td colspan="100" class="empty">No records yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if is_paginated %}
+    <nav class="pagination" aria-label="Record pages">
+      <span class="muted">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+      <div class="actions">
+        {% if page_obj.has_previous %}
+          <a class="button secondary" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a class="button secondary" href="?page={{ page_obj.next_page_number }}">Next</a>
+        {% endif %}
+      </div>
+    </nav>
+  {% endif %}
+</div>
+{% endblock %}

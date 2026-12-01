@@ -1,0 +1,166 @@
+<style>
+  :root {
+    --sidebar-width: 15rem;
+    --sidebar-bg: #26384a;
+    --sidebar-text: #ecf2f7;
+    --sidebar-accent: #45c2a1;
+  }
+
+  .topbar { background: #213242; }
+
+  .sacco-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 10;
+    width: var(--sidebar-width);
+    overflow-y: auto;
+    padding: 1rem .8rem;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-text);
+  }
+
+  .topbar, body > main {
+    margin-left: var(--sidebar-width);
+  }
+
+  body > main.wrap {
+    width: min(1120px, calc(100% - var(--sidebar-width) - 2rem));
+    margin-left: calc(var(--sidebar-width) + 1rem);
+  }
+
+  .sidebar-brand {
+    display: block;
+    padding: .65rem .75rem 1rem;
+    color: #fff;
+    font-size: 1.15rem;
+    font-weight: 750;
+    text-decoration: none;
+  }
+
+  .sidebar-nav {
+    display: grid;
+    gap: .2rem;
+    padding-top: .75rem;
+    border-top: 1px solid rgb(255 255 255 / 18%);
+  }
+
+  .sidebar-nav a {
+    display: block;
+    padding: .62rem .75rem;
+    border-left: 3px solid transparent;
+    border-radius: .35rem;
+    color: var(--sidebar-text);
+    text-decoration: none;
+  }
+
+  .sidebar-nav a:hover,
+  .sidebar-nav a[aria-current] {
+    background: #354c60;
+    color: #fff;
+  }
+
+  .sidebar-nav a[aria-current] {
+    border-left-color: var(--sidebar-accent);
+    font-weight: 700;
+  }
+
+  .sidebar-submenu { padding-left: .7rem; }
+
+  .sidebar-toggle {
+    display: none;
+    margin: .75rem 1rem;
+    background: var(--sidebar-bg);
+    border-color: var(--sidebar-bg);
+  }
+
+  @media (max-width: 760px) {
+    .topbar, body > main.wrap { margin-left: 0; }
+    body > main.wrap { width: calc(100% - 2rem); margin-inline: auto; }
+    .sacco-sidebar { position: static; width: 100%; max-height: 60vh; }
+    .sidebar-toggle.is-ready { display: inline-flex; }
+    .sacco-sidebar.is-collapsed { display: none; }
+  }
+</style>
+
+{% url 'sacco:member-list' as member_url %}
+{% url 'sacco_operations:home' as operations_url %}
+{% with current=request.resolver_match %}
+  <button type="button" id="sacco-menu-toggle" class="button sidebar-toggle"
+          aria-controls="sacco-sidebar" aria-expanded="false">
+    Menu
+  </button>
+
+  <aside class="sacco-sidebar" id="sacco-sidebar">
+    <a class="sidebar-brand" href="{% if operations_url %}{{ operations_url }}{% else %}{{ member_url }}{% endif %}">
+      NUFE SACCO
+    </a>
+
+    <nav class="sidebar-nav" aria-label="SACCO modules">
+      {% if request.user.is_authenticated %}
+        <a href="{% url 'sacco_central:dashboard' %}">Dashboard</a>
+        <a href="{% url 'sacco_central:payment-requests' %}">Payment requests</a>
+        <a href="{% url 'sacco_central:approval-inbox' %}">Approval inbox</a>
+      {% endif %}
+      {% if perms.SaccoApp.view_member %}
+        <a href="{{ member_url }}"{% if current.namespace == 'sacco' %} aria-current="{% if current.url_name == 'member-list' %}page{% else %}location{% endif %}"{% endif %}>Members</a>
+      {% endif %}
+
+      {% if operations_url %}
+        <a href="{{ operations_url }}"{% if current.view_name == 'sacco_operations:home' %} aria-current="page"{% endif %}>Operations</a>
+        <div class="sidebar-submenu">
+          {% if perms.SaccoApp.view_branch %}
+            <a href="{% url 'sacco_operations:list' 'branches' %}"{% if current.kwargs.key == 'branches' or current.url_name == 'branch-add' or current.url_name == 'branch-edit' %} aria-current="{% if current.kwargs.key == 'branches' %}page{% else %}location{% endif %}"{% endif %}>Branches</a>
+          {% endif %}
+          {% if perms.SaccoApp.view_depositaccount %}
+            <a href="{% url 'sacco_operations:list' 'deposit-accounts' %}"{% if current.kwargs.key == 'deposit-accounts' %} aria-current="page"{% endif %}>Savings and shares</a>
+          {% endif %}
+          {% if perms.SaccoApp.view_loanapplication %}
+            <a href="{% url 'sacco_operations:list' 'loan-applications' %}"{% if current.kwargs.key == 'loan-applications' %} aria-current="page"{% endif %}>Loan applications</a>
+          {% endif %}
+          {% if perms.SaccoApp.view_payment %}
+            <a href="{% url 'sacco_operations:list' 'payments' %}"{% if current.kwargs.key == 'payments' %} aria-current="page"{% endif %}>Payments</a>
+          {% endif %}
+          {% if perms.SaccoApp.view_glaccount %}
+            <a href="{% url 'sacco_operations:list' 'gl-accounts' %}"{% if current.kwargs.key == 'gl-accounts' %} aria-current="page"{% endif %}>General ledger</a>
+          {% endif %}
+          {% if perms.SaccoApp.view_approvalrequest %}
+            <a href="{% url 'sacco_operations:list' 'approval-requests' %}"{% if current.kwargs.key == 'approval-requests' %} aria-current="page"{% endif %}>Approvals</a>
+          {% endif %}
+          {% if perms.SaccoApp.view_reportrun %}
+            <a href="{% url 'sacco_operations:list' 'report-runs' %}"{% if current.kwargs.key == 'report-runs' %} aria-current="page"{% endif %}>Reports</a>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {% if request.user.is_staff %}
+        <a href="{% url 'admin:index' %}">Django Admin</a>
+      {% endif %}
+    </nav>
+  </aside>
+{% endwith %}
+
+<script>
+(() => {
+  const button = document.getElementById('sacco-menu-toggle');
+  const sidebar = document.getElementById('sacco-sidebar');
+
+  function setOpen(open) {
+    sidebar.classList.toggle('is-collapsed', !open);
+    button.setAttribute('aria-expanded', String(open));
+  }
+
+  button.classList.add('is-ready');
+  setOpen(false);
+
+  button.addEventListener('click', () => {
+    setOpen(button.getAttribute('aria-expanded') !== 'true');
+  });
+
+  sidebar.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && button.offsetWidth) {
+      setOpen(false);
+      button.focus();
+    }
+  });
+})();
+</script>

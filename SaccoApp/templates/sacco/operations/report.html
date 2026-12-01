@@ -1,0 +1,38 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block content %}
+<div class="heading">
+  <div><h1>{{ report.title }}</h1>{% if note %}<p class="muted">{{ note }}</p>{% endif %}</div>
+  <a href="{% url 'sacco_operations:reports' %}">Reports</a>
+</div>
+<form method="get" class="card card-body" style="margin-bottom:1rem">
+  {{ filters.non_field_errors }}
+  <div class="actions">
+    {% for field in filters %}
+      <div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+    {% endfor %}
+  </div>
+  <div class="actions">
+    <button type="submit" class="button">Run report</button>
+    <button type="submit" class="button secondary" name="export" value="csv">Download CSV</button>
+  </div>
+</form>
+{% if error %}
+  <p role="alert" class="errorlist">{{ error }}</p>
+{% elif not filters.errors %}
+  <div class="card">
+    <div class="scroll" tabindex="0" role="region" aria-label="{{ report.title }}">
+      <table>
+        <thead><tr>{% for heading in report.columns %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>{% for cell in row %}<td>{{ cell|default_if_none:"" }}</td>{% endfor %}</tr>
+          {% empty %}
+            <tr><td class="empty" colspan="{{ report.columns|length }}">No records for this selection.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

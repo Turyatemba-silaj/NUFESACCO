@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>{{ member.full_name }}</title></head>
+<body>
+  <h1>{{ member.full_name }}</h1>
+
+  <dl>
+    <dt>Member number</dt><dd>{{ member.member_no }}</dd>
+    <dt>Branch</dt><dd>{{ member.branch.name }}</dd>
+    <dt>Joined on</dt><dd>{{ member.joined_on }}</dd>
+    <dt>Status</dt><dd>{{ member.status }}</dd>
+  </dl>
+
+  {% if perms.SaccoApp.change_member %}
+    <a href="{% url 'sacco:member-edit' member.pk %}">Edit member</a>
+  {% endif %}
+  <a href="{% url 'sacco:member-list' %}">Back to members</a>
+</body>
+</html>

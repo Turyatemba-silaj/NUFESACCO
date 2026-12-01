@@ -1,0 +1,28 @@
+﻿{% extends "sacco/members/base.html" %}
+{% block title %}Savings statement{% endblock %}
+{% block content %}
+<div class="heading">
+  <div><h1>Savings statement</h1><p class="muted">{{ account.account_no }} Â· {{ account.member.full_name }}</p></div>
+  <div class="actions">
+    {% if can_deposit %}<a class="button" href="{% url 'sacco_savings:deposit' account.pk %}">Record cash deposit</a>{% endif %}
+    <a class="button secondary" href="{% url 'sacco_savings:accounts' %}">Savings accounts</a>
+  </div>
+</div>
+<div class="card">
+  <div class="card-body"><strong>Posted balance</strong> {{ account.product.currency }} {{ balance|floatformat:"2g" }}</div>
+  <div class="scroll" tabindex="0" role="region" aria-label="Posted savings transactions">
+    <table>
+      <thead><tr><th scope="col">Date</th><th scope="col">Reference</th><th scope="col">Debit</th><th scope="col">Credit</th><th scope="col">Balance</th></tr></thead>
+      <tbody>
+      {% for entry, running in rows %}
+        <tr><td>{{ entry.value_date }}</td><td>
+          {% if entry.has_cash_receipt %}<a href="{% url 'sacco_savings:receipt' account.pk entry.pk %}">{{ entry.journal_line.journal.posting_reference }}</a>
+          {% else %}{{ entry.journal_line.journal.posting_reference }}{% endif %}
+        </td><td>{{ entry.journal_line.debit|floatformat:"2g" }}</td><td>{{ entry.journal_line.credit|floatformat:"2g" }}</td><td>{{ running|floatformat:"2g" }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="empty">No posted transactions.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+

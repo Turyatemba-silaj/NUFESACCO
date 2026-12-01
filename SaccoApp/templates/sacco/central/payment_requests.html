@@ -1,0 +1,32 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}Payment requests{% endblock %}
+{% block content %}
+<div class="heading"><div><p class="eyebrow">Payments</p><h1>Payment requests</h1></div></div>
+<div class="dashboard-grid request-layout">
+  <section class="card card-body">
+    <h2>Submit a request</h2>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="button" type="submit">Submit for approval</button>
+    </form>
+  </section>
+  <section class="card card-body">
+    <h2>My requests</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Reference</th><th>Type</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+        {% for request in requests %}
+          <tr>
+            <td>REQ-{{ request.pk }}</td><td>{{ request.action_type|title }}</td>
+            <td>{{ request.currency }} {{ request.amount }}</td><td><span class="status {{ request.status|lower }}">{{ request.status|title }}</span></td>
+            <td>{% if request.status|lower == "approved" %}<a href="{% url 'sacco_central:payment-disburse' request.pk %}">Disburse</a>{% else %}-{% endif %}</td>
+          </tr>
+        {% empty %}<tr><td class="empty" colspan="5">No requests submitted.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

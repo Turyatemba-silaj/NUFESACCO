@@ -1,0 +1,19 @@
+﻿{% extends "sacco/members/base.html" %}
+{% block title %}Cash deposit receipt{% endblock %}
+{% block content %}
+<section class="narrow">
+  <div class="heading"><h1>Cash deposit receipt</h1></div>
+  <div class="card card-body">
+    <dl class="facts">
+      <div><dt>Reference</dt><dd>{{ payment.reference }}</dd></div>
+      <div><dt>Amount received</dt><dd>{{ payment.currency }} {{ payment.amount|floatformat:"2g" }}</dd></div>
+      <div><dt>Member</dt><dd>{{ account.member.full_name }}</dd></div>
+      <div><dt>Account</dt><dd>{{ account.account_no }}</dd></div>
+      <div><dt>Date</dt><dd>{{ entry.value_date }}</dd></div>
+      <div><dt>Till</dt><dd>{{ payment.till_session.till.till_code }}</dd></div>
+    </dl>
+    <a class="button secondary" href="{% url 'sacco_savings:statement' account.pk %}">View statement</a>
+  </div>
+</section>
+{% endblock %}
+

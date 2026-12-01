@@ -1,0 +1,67 @@
+{% extends "sacco/members/base.html" %}
+
+{% block content %}
+<section aria-labelledby="members-title">
+  <div class="heading">
+    <div>
+      <h1 id="members-title">Members</h1>
+      <p class="muted">View member records and branch assignments.</p>
+    </div>
+    {% if perms.SaccoApp.add_member %}
+      <a class="button" href="{% url 'sacco:member-add' %}">Add member</a>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    {% if members %}
+      <div class="toolbar" data-member-filter hidden>
+        <div class="search">
+          <label for="member-search">Search this page</label>
+          <input id="member-search" type="search" placeholder="Name, member number, branch or status">
+        </div>
+        <span class="muted" data-match-count role="status"></span>
+      </div>
+    {% endif %}
+
+    <div class="scroll" tabindex="0" role="region" aria-label="Member records">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Member number</th>
+            <th scope="col">Full name</th>
+            <th scope="col">Branch</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for member in members %}
+            <tr data-member-row>
+              <td><a style="font-weight: normal" href="{% url 'sacco:member-detail' member.pk %}">{{ member.member_no }}</a></td>
+              <td>{{ member.full_name }}</td>
+              <td>{{ member.branch.name }}</td>
+              <td><span class="badge">{{ member.status }}</span></td>
+            </tr>
+          {% empty %}
+            <tr><td class="empty" colspan="4">No members have been registered.</td></tr>
+          {% endfor %}
+          <tr data-no-match hidden><td class="empty" colspan="4">No members match your search on this page.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    {% if is_paginated %}
+      <nav class="pagination" aria-label="Member pages">
+        <span class="muted">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+        <div class="actions">
+          {% if page_obj.has_previous %}
+            <a class="button secondary" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+          {% endif %}
+          {% if page_obj.has_next %}
+            <a class="button secondary" href="?page={{ page_obj.next_page_number }}">Next</a>
+          {% endif %}
+        </div>
+      </nav>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

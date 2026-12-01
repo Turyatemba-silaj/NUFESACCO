@@ -1,0 +1,166 @@
+﻿<style>
+  .member-dialog {
+    width: min(42rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 1.15rem;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 20px 65px rgb(15 45 39 / 24%);
+  }
+
+  .member-dialog::backdrop { background: rgb(11 34 30 / 58%); }
+
+  .member-dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .member-dialog-header h2 { margin: 0; font-size: 1.3rem; }
+  .member-dialog-body { padding: 1.35rem 1.5rem 1.5rem; }
+  .member-dialog-body .field {
+    display: grid;
+    gap: .35rem;
+  }
+  .member-dialog-body .field + .field { margin-top: .85rem; }
+  .member-dialog-body label { color: #1d403b; font-weight: 750; }
+  .member-dialog-body form { padding: 0; border: 0; box-shadow: none; }
+  .member-dialog-body [role="status"]:empty { display: none; }
+</style>
+
+<dialog class="member-dialog" id="member-dialog" aria-labelledby="member-dialog-title">
+  <div class="member-dialog-header">
+    <h2 id="member-dialog-title">Member form</h2>
+    <button type="button" class="button secondary" data-popup-close autofocus>Close</button>
+  </div>
+  <div class="member-dialog-body">
+    <p data-popup-status role="status"></p>
+    <div data-popup-content></div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const popup = document.getElementById('member-dialog');
+  if (typeof popup.showModal !== 'function') return;
+
+  const title = popup.querySelector('h2');
+  const status = popup.querySelector('[data-popup-status]');
+  const content = popup.querySelector('[data-popup-content]');
+  const close = popup.querySelector('[data-popup-close]');
+  const listPath = "{% url 'sacco:member-list' %}";
+  const addPath = "{% url 'sacco:member-add' %}";
+  const operationRecordPath = "/operations/";
+  let formRequest;
+  let opener;
+  let saving = false;
+
+  function renderForm(page, action) {
+    const form = page.querySelector('form[data-member-form]') ||
+                 page.querySelector('main form[method="post"]');
+    if (!form) return false;
+
+    title.textContent = page.querySelector('h1')?.textContent.trim() || 'Member form';
+    form.action = action;
+    form.setAttribute('data-popup-form', '');
+    content.replaceChildren(form);
+    status.textContent = '';
+
+    form.querySelector('.actions a')?.addEventListener('click', (event) => {
+      event.preventDefault();
+      popup.close();
+    });
+
+    const firstField = form.querySelector('[aria-invalid="true"], input:not([type="hidden"]), select, textarea');
+    if (firstField) firstField.focus();
+    return true;
+  }
+
+  document.addEventListener('click', async (event) => {
+    if (event.defaultPrevented || event.button !== 0 ||
+        event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+
+    const link = event.target.closest('a[href]');
+    if (!link || link.origin !== location.origin) return;
+
+    const relativePath = link.pathname.slice(listPath.length);
+    const isEdit = link.pathname.startsWith(listPath) && /^\d+\/edit\/$/.test(relativePath);
+    const isOperationAdd = link.pathname.startsWith(operationRecordPath) && link.pathname.endsWith("/add/");
+    if (link.pathname !== addPath && !isEdit && !isOperationAdd) return;
+
+    event.preventDefault();
+    opener = link;
+    title.textContent = isEdit ? 'Edit member' : (isOperationAdd ? 'Add record' : 'Add member');
+    status.textContent = 'Loading form…';
+    content.replaceChildren();
+    popup.showModal();
+
+    const request = new AbortController();
+    formRequest = request;
+
+    try {
+      const response = await fetch(link.href, { signal: request.signal });
+      if (request.signal.aborted) return;
+      if (response.redirected || !response.ok) {
+        location.assign(response.redirected ? response.url : link.href);
+        return;
+      }
+
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      if (request.signal.aborted) return;
+      if (!renderForm(page, response.url)) location.assign(link.href);
+    } catch (error) {
+      if (error.name !== 'AbortError') location.assign(link.href);
+    }
+  });
+
+  content.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (!form.matches('[data-member-form]') &&
+        !form.matches('[data-popup-form]')) return;
+    event.preventDefault();
+    if (saving) return;
+
+    const button = form.querySelector('button[type="submit"]');
+    const data = new FormData(form);
+    saving = true;
+    close.disabled = true;
+    button.disabled = true;
+    status.textContent = 'Saving member…';
+
+    try {
+      const response = await fetch(form.action, { method: 'POST', body: data });
+
+      if (response.redirected) {
+        location.assign(response.url);
+        return;
+      }
+
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      if (!renderForm(page, form.action)) {
+        status.textContent = 'Could not confirm the save. Check the members list before trying again.';
+      }
+    } catch {
+      status.textContent = 'Connection lost. Check the members list before trying again.';
+    } finally {
+      saving = false;
+      close.disabled = false;
+      button.disabled = false;
+    }
+  });
+
+  close.addEventListener('click', () => popup.close());
+  popup.addEventListener('cancel', (event) => {
+    if (saving) event.preventDefault();
+  });
+  popup.addEventListener('close', () => {
+    formRequest?.abort();
+    opener?.focus();
+  });
+})();
+</script>

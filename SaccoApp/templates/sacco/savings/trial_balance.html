@@ -1,0 +1,23 @@
+﻿{% extends "sacco/members/base.html" %}
+{% block title %}Trial balance{% endblock %}
+{% block content %}
+<div class="heading"><div><h1>Trial balance</h1><p class="muted">Posted balances through the selected date for your accessible branches.</p></div></div>
+<form method="get" class="card toolbar">
+  {% for field in filters %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+  <button class="button" type="submit">Run report</button>
+</form>
+{% if not filters.errors %}
+<div class="card scroll" role="region" aria-label="Trial balance" tabindex="0">
+  <table>
+    <thead><tr><th scope="col">Code</th><th scope="col">Account</th><th scope="col">Debit balance</th><th scope="col">Credit balance</th></tr></thead>
+    <tbody>{% for code, name, debit, credit in rows %}
+      <tr><td>{{ code }}</td><td>{{ name }}</td><td>{{ debit|floatformat:"2g" }}</td><td>{{ credit|floatformat:"2g" }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="empty">No posted ledger entries.</td></tr>{% endfor %}
+    </tbody>
+    <tfoot><tr><th colspan="2" scope="row">Totals</th><td>{{ debit_total|floatformat:"2g" }}</td><td>{{ credit_total|floatformat:"2g" }}</td></tr></tfoot>
+  </table>
+  <p class="card-body">Debit less credit <strong>{{ difference|floatformat:"2g" }}</strong></p>
+</div>
+{% endif %}
+{% endblock %}
+

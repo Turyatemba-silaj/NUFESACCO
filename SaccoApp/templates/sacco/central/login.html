@@ -1,0 +1,109 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff login | NUFE SACCO</title>
+  <link rel="stylesheet" href="{% static 'sacco/workspace.css' %}">
+  <style>
+    body.login-page {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      margin: 0;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(88, 201, 166, .24), transparent 22rem),
+        linear-gradient(135deg, #071f1b, #0b5b4e);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .login-shell {
+      width: min(56rem, calc(100% - 2rem));
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 1.2rem;
+      background: #fff;
+      box-shadow: 0 24px 70px rgba(0,0,0,.28);
+    }
+    .login-brand {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 32rem;
+      padding: 3rem;
+      color: #fff;
+      background: linear-gradient(145deg, #087361, #06473e);
+    }
+    .login-brand h1 { max-width: 9ch; margin: .35rem 0 1rem; font-size: clamp(2.5rem, 6vw, 4rem); line-height: 1; }
+    .login-brand p { max-width: 20rem; color: #d8eee7; }
+    .login-form-wrap { display: grid; align-content: center; padding: clamp(2rem, 6vw, 4rem); }
+    .login-form-wrap h2 { margin: 0 0 .35rem; color: #15312b; font-size: 2rem; }
+    .login-form-wrap > p { margin: 0 0 1.5rem; color: #5d716c; }
+    .login-field { display: grid; gap: .35rem; margin-bottom: 1rem; }
+    .login-field label { color: #15312b; font-weight: 700; }
+    .login-field input {
+      width: 100%;
+      min-height: 3.1rem;
+      padding: .7rem .85rem;
+      border: 1px solid #a9bbb5;
+      border-radius: .55rem;
+      font: inherit;
+    }
+    .login-field input:focus { border-color: #087361; outline: 3px solid rgba(8,115,97,.14); }
+    .login-error { margin: 0 0 1rem; padding: .75rem 1rem; border-radius: .55rem; background: #fde8e8; color: #86202a; }
+    .login-submit {
+      width: 100%;
+      min-height: 3.1rem;
+      border: 0;
+      border-radius: .55rem;
+      background: #087361;
+      color: #fff;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .login-submit:hover { background: #064d43; }
+    .login-links { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.25rem; }
+    .login-links a { color: #087361; }
+    @media (max-width: 720px) {
+      .login-shell { grid-template-columns: 1fr; }
+      .login-brand { min-height: 14rem; padding: 2rem; }
+    }
+  </style>
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <section class="login-brand" aria-label="NUFE SACCO">
+      <a href="{% url 'sacco_central:landing' %}" style="color:#fff;text-decoration:none;font-weight:800;">NUFE SACCO</a>
+      <div>
+        <h1>Welcome back.</h1>
+        <p>Access membership, savings, loans, payments and approval operations.</p>
+      </div>
+    </section>
+    <section class="login-form-wrap">
+      <h2>Sign in</h2>
+      <p>Use your authorised staff account.</p>
+      {% if error %}<div class="login-error" role="alert">{{ error }}</div>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <div class="login-field">
+          <label for="username">Username</label>
+          <input id="username" name="username" autocomplete="username" required autofocus>
+        </div>
+        <div class="login-field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="login-submit" type="submit">Sign in</button>
+      </form>
+      <div class="login-links">
+        <a href="{% url 'sacco_central:landing' %}">Back to home</a>
+        <a href="{% url 'admin:index' %}">Administrator</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

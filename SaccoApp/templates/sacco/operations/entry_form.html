@@ -1,0 +1,23 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}New record · {{ module.title }}{% endblock %}
+{% block content %}
+<section class="narrow">
+  <div class="heading">
+    <div><p class="eyebrow">{{ module.title }}</p><h1>New record</h1><p class="muted">Complete the required details below.</p></div>
+  </div>
+  <form method="post" class="card card-body">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="field">
+        {{ field.label_tag }}{{ field }}{{ field.errors }}
+        {% if field.help_text %}<small class="help">{{ field.help_text }}</small>{% endif %}
+      </div>
+    {% endfor %}
+    <div class="actions">
+      <button type="submit" class="button">Save record</button>
+      <a class="button secondary" href="{% url 'sacco_operations:list' module.key %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

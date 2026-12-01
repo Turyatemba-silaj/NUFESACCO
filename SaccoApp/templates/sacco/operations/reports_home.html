@@ -1,0 +1,17 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="heading">
+  <h1>SACCO reports</h1>
+  <a href="{% url 'sacco_operations:home' %}">Operations</a>
+</div>
+<section class="card card-body">
+  <ul>
+    {% for key, title in reports %}
+      <li><a href="{% url 'sacco_operations:report' key %}">{{ title }}</a></li>
+    {% empty %}
+      <li>Your account has no reporting permissions.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

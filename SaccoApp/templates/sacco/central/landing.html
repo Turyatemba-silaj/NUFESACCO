@@ -1,0 +1,26 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<section class="landing-hero">
+  <div>
+    <p class="eyebrow">NUFE SACCO</p>
+    <h1>Grow together. Manage with confidence.</h1>
+    <p class="hero-copy">Membership, savings, loans, payments and approvals in one secure, connected SACCO workspace.</p>
+    <div class="actions">
+      <a class="button" href="{% url 'sacco_central:login' %}">Staff sign in</a>
+      <a class="button secondary" href="{% url 'sacco_operations:reports' %}">View reports</a>
+    </div>
+  </div>
+  <div class="hero-panel" aria-label="Platform highlights">
+    <div class="hero-stat"><strong>16</strong><span>Connected modules</span></div>
+    <div class="hero-stat"><strong>1</strong><span>Central workspace</span></div>
+    <div class="hero-stat"><strong>24/7</strong><span>Secure access</span></div>
+  </div>
+</section>
+<section class="feature-grid" aria-label="Core capabilities">
+  <article class="card card-body"><h2>Membership</h2><p>Searchable profiles, KYC, next of kin and member self-service.</p></article>
+  <article class="card card-body"><h2>Savings & shares</h2><p>Account balances, statements, holds, ownership and controlled transactions.</p></article>
+  <article class="card card-body"><h2>Loans</h2><p>Applications, guarantors, collateral, repayment schedules and recovery.</p></article>
+  <article class="card card-body"><h2>Maker-checker</h2><p>Requests, independent approvals, audit trails and approved payments.</p></article>
+</section>
+{% endblock %}

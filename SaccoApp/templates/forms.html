@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>{{ heading }}</title></head>
+<body>
+  <h1>{{ heading }}</h1>
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save member</button>
+  </form>
+
+  <p><a href="{% url 'sacco:member-list' %}">Back to members</a></p>
+</body>
+</html>

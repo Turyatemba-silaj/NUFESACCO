@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SACCO members</title></head>
+<body>
+  <h1>SACCO members</h1>
+
+  {% if perms.SaccoApp.add_member %}
+    <p><a href="{% url 'sacco:member-add' %}">Add member</a></p>
+  {% endif %}
+
+  <table>
+    <thead>
+      <tr><th>Member number</th><th>Full name</th><th>Branch</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for member in members %}
+        <tr>
+          <td><a href="{% url 'sacco:member-detail' member.pk %}">{{ member.member_no }}</a></td>
+          <td>{{ member.full_name }}</td>
+          <td>{{ member.branch.name }}</td>
+          <td>{{ member.status }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4">No members have been registered.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if is_paginated %}
+    <nav aria-label="Member pages">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}">Previous</a>
+      {% endif %}
+      <span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}">Next</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+</body>
+</html>

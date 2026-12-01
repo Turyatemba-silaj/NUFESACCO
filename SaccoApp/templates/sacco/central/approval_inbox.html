@@ -1,0 +1,29 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}Approval inbox{% endblock %}
+{% block content %}
+<div class="heading"><div><p class="eyebrow">Maker-checker</p><h1>Approval inbox</h1><p class="muted">Only approval steps assigned to your role are shown.</p></div></div>
+<section class="card">
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Request</th><th>Requester</th><th>Type</th><th>Amount</th><th>Branch</th><th>Step</th><th>Decision</th></tr></thead>
+      <tbody>
+      {% for step in steps %}
+        <tr>
+          <td>REQ-{{ step.request.pk }}</td><td>{{ step.request.requested_by.display_name }}</td>
+          <td>{{ step.request.action_type|title }}</td><td>{{ step.request.currency }} {{ step.request.amount }}</td>
+          <td>{{ step.request.branch.name }}</td><td>{{ step.step_no }}</td>
+          <td>
+            <form method="post" action="{% url 'sacco_central:approval-decide' step.pk %}" class="inline-form">
+              {% csrf_token %}
+              <select name="decision" aria-label="Decision" required><option value="">Choose</option><option value="approved">Approve</option><option value="rejected">Reject</option></select>
+              <input name="reason" maxlength="500" placeholder="Reason" aria-label="Reason">
+              <button class="button" type="submit">Submit</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}<tr><td class="empty" colspan="7">No approvals are waiting for you.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

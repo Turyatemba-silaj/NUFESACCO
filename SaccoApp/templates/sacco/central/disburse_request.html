@@ -1,0 +1,17 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}Disburse payment{% endblock %}
+{% block content %}
+<div class="heading"><div><p class="eyebrow">Approved payment</p><h1>Disburse request</h1></div></div>
+<section class="card card-body narrow">
+  <dl class="facts">
+    <div><dt>Request</dt><dd>REQ-{{ approval_request.pk }}</dd></div>
+    <div><dt>Requester</dt><dd>{{ approval_request.requested_by.display_name }}</dd></div>
+    <div><dt>Amount</dt><dd>{{ approval_request.currency }} {{ approval_request.amount }}</dd></div>
+  </dl>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="button" type="submit">Record payment</button>
+  </form>
+</section>
+{% endblock %}

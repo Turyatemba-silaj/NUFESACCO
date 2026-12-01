@@ -1,0 +1,209 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Members{% endblock %} | NUFE SACCO</title>
+  <style>
+    :root {
+      --ink: #122b2a;
+      --muted: #607773;
+      --brand: #087767;
+      --brand-dark: #07564b;
+      --line: #dfe9e6;
+      --paper: #fff;
+      --background: #f4f7f6;
+      --danger: #a32029;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--background);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    [hidden] { display: none !important; }
+    a { color: var(--brand-dark); text-underline-offset: .18em; }
+    a:hover { text-decoration-thickness: 2px; }
+    :focus-visible { outline: 3px solid #965302; outline-offset: 3px; }
+    h1, p { margin: 0; }
+    h1 { font-size: clamp(1.65rem, 4vw, 2.5rem); line-height: 1.15; }
+    p + p { margin-top: .65rem; }
+
+    .wrap { width: min(1120px, calc(100% - 2rem)); margin-inline: auto; }
+    .topbar { background: var(--brand-dark); color: #fff; }
+    .topbar .wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem 1.5rem;
+      padding-block: 1rem;
+    }
+
+    .topbar a { color: inherit; }
+    .brand { font-weight: 750; letter-spacing: .04em; text-decoration: none; }
+    main { padding-block: clamp(1.5rem, 5vw, 3rem); }
+
+    .heading, .toolbar, .actions, .pagination {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .75rem 1rem;
+    }
+
+    .heading, .toolbar, .pagination { justify-content: space-between; }
+    .heading { margin-bottom: 1.25rem; }
+    .muted { color: var(--muted); }
+    .heading p { margin-top: .35rem; }
+
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      box-shadow: 0 8px 24px rgb(21 39 36 / 6%);
+    }
+
+    .card-body, .toolbar, .pagination { padding: 1.25rem; }
+    .narrow { max-width: 46rem; }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.75rem;
+      padding: .55rem 1rem;
+      border: 1px solid var(--brand);
+      border-radius: .55rem;
+      background: var(--brand);
+      color: #fff;
+      font: inherit;
+      font-weight: 650;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .button:hover { background: var(--brand-dark); }
+    .button.secondary { color: var(--brand-dark); background: #fff; }
+    .button.secondary:hover { background: var(--background); }
+    .button:disabled { cursor: wait; opacity: .7; }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .85rem 1.25rem; text-align: left; border-top: 1px solid var(--line); }
+    th { font-size: .9rem; white-space: nowrap; background: #eaf2ef; }
+    tbody tr:hover { background: #f4faf7; }
+    td a { font-weight: 650; }
+    .empty { text-align: center; padding: 2rem 1rem; color: var(--muted); }
+    .pagination { border-top: 1px solid var(--line); }
+
+    .badge {
+      display: inline-block;
+      padding: .15rem .6rem;
+      border-radius: 1rem;
+      background: #eaf2ef;
+      font-size: .85rem;
+      overflow-wrap: anywhere;
+    }
+
+    .search { flex: 1 1 20rem; max-width: 30rem; }
+    .search label, .field label { display: block; margin-bottom: .3rem; font-weight: 650; }
+
+    input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+      width: 100%;
+      min-height: 2.75rem;
+      padding: .55rem .7rem;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid #879d96;
+      border-radius: .5rem;
+      font: inherit;
+    }
+
+    .field { margin-bottom: 1rem; }
+    .help { display: block; margin-top: .25rem; font-size: .9rem; color: var(--muted); }
+    .errorlist { margin: .35rem 0; padding-left: 1.25rem; color: var(--danger); }
+    [aria-invalid="true"] { border-color: var(--danger) !important; }
+    .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1.25rem; margin: 0 0 1.5rem; }
+    .facts dt { font-weight: 650; color: var(--muted); }
+    .facts dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
+  </style>
+  <link rel="stylesheet" href="{% static 'sacco/site.css' %}">
+  <script src="{% static 'sacco/site.js' %}" defer></script>
+  <link rel="stylesheet" href="{% static 'sacco/workspace.css' %}">
+  <script src="{% static 'sacco/workspace.js' %}" defer></script>
+</head>
+<body>
+  {% include "sacco/members/sidebar.html" %}
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="{% url 'sacco:member-list' %}">NUFE SACCO</a>
+      <nav aria-label="Main navigation">
+        <a href="{% url 'sacco:member-list' %}">Members</a>
+        <a href="{% url 'sacco_operations:home' %}">Operations</a>
+      {% if perms.SaccoApp.view_depositaccount and perms.SaccoApp.view_depositentry %}
+        <a href="{% url 'sacco_savings:accounts' %}">Savings</a>
+      {% endif %}
+      {% if request.user.is_authenticated %}
+        <form method="post" action="{% url 'sacco_central:logout' %}" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit" style="border:0;background:none;color:inherit;font:inherit;cursor:pointer;">Logout</button>
+        </form>
+      {% else %}
+        <a href="{% url 'sacco_central:login' %}">Sign in</a>
+      {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    const filter = document.querySelector('[data-member-filter]');
+    if (filter) {
+      const search = filter.querySelector('input');
+      const rows = [...document.querySelectorAll('[data-member-row]')];
+      const empty = document.querySelector('[data-no-match]');
+      const count = document.querySelector('[data-match-count]');
+
+      const updateResults = () => {
+        const query = search.value.trim().toLowerCase();
+        let visible = 0;
+        for (const row of rows) {
+          row.hidden = !row.textContent.toLowerCase().includes(query);
+          if (!row.hidden) visible += 1;
+        }
+        empty.hidden = visible > 0;
+        count.textContent = `${visible} of ${rows.length} on this page`;
+      };
+
+      filter.hidden = false;
+      search.addEventListener('input', updateResults);
+      updateResults();
+    }
+
+    const memberForm = document.querySelector('[data-member-form]');
+    if (memberForm) {
+      const button = memberForm.querySelector('button[type="submit"]');
+      memberForm.addEventListener('submit', () => {
+        button.disabled = true;
+        button.textContent = 'Saving...';
+      });
+      window.addEventListener('pageshow', () => {
+        button.disabled = false;
+        button.textContent = 'Save member';
+      });
+    }
+  </script>
+{% include "sacco/members/popup.html" %}
+</body>
+</html>
+

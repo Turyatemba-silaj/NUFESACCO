@@ -1,0 +1,18 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<section class="narrow">
+  <div class="heading"><h1>{{ heading }}</h1></div>
+  <form class="card card-body" method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+    {% endfor %}
+    <div class="actions">
+      <button type="submit" class="button">Save branch</button>
+      <a class="button secondary" href="{% url 'sacco_operations:list' 'branches' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

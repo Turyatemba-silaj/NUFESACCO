@@ -1,0 +1,82 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">Central dashboard</p>
+    <h1>Good {{ account.display_name|default:"day" }}</h1>
+    <p class="muted">Manage operations, approvals and payments from this workspace.</p>
+  </div>
+  <div class="actions">
+    <a class="button" href="{% url 'sacco_central:payment-requests' %}">New request</a>
+  </div>
+</div>
+
+<section class="metric-grid" aria-label="SACCO overview">
+  <article class="metric-card"><span>Pending approvals</span><strong>{{ pending_approvals }}</strong><a href="{% url 'sacco_central:approval-inbox' %}">Open inbox</a></article>
+  <article class="metric-card"><span>Requests pending</span><strong>{{ pending_requests }}</strong><a href="{% url 'sacco_central:payment-requests' %}">View requests</a></article>
+  <article class="metric-card"><span>Approved</span><strong>{{ approved_requests }}</strong><span>Awaiting disbursement</span></article>
+  <article class="metric-card"><span>Payments made</span><strong>{{ paid_requests }}</strong><a href="{% url 'sacco_operations:list' 'payments' %}">Payment register</a></article>
+</section>
+
+<section class="analytics-grid" aria-label="SACCO analytics">
+  <article class="card analytics-card">
+    <div class="section-heading"><div><p class="eyebrow">Trade analysis</p><h2>Monthly deposits vs withdrawals</h2></div></div>
+    <canvas id="depositTrendChart" height="220" role="img" aria-label="Monthly deposits and withdrawals line chart"></canvas>
+  </article>
+  <article class="card analytics-card">
+    <div class="section-heading"><div><p class="eyebrow">Product mix</p><h2>Savings and shares</h2></div></div>
+    <canvas id="productMixChart" height="220" role="img" aria-label="Savings and shares pie chart"></canvas>
+  </article>
+  <article class="card analytics-card">
+    <div class="section-heading"><div><p class="eyebrow">Customer behavior</p><h2>Member and account status</h2></div></div>
+    <canvas id="statusChart" height="220" role="img" aria-label="Member and account status bar chart"></canvas>
+  </article>
+  <article class="card analytics-card">
+    <div class="section-heading"><div><p class="eyebrow">Loan exposure</p><h2>Portfolio by status</h2></div></div>
+    <canvas id="loanChart" height="220" role="img" aria-label="Loan portfolio bar chart"></canvas>
+  </article>
+</section>
+
+<div class="dashboard-grid">
+  <section class="card card-body">
+    <div class="section-heading"><h2>Recent requests</h2><a href="{% url 'sacco_central:payment-requests' %}">View all</a></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Requester</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for request in recent_requests %}
+          <tr><td>{{ request.requested_by.display_name }}</td><td>{{ request.action_type|title }}</td><td>{{ request.currency }} {{ request.amount }}</td><td><span class="status {{ request.status|lower }}">{{ request.status|title }}</span></td></tr>
+        {% empty %}<tr><td class="empty" colspan="4">No requests yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <aside class="card card-body quick-actions">
+    <h2>Quick actions</h2>
+    <a href="{% url 'sacco:member-add' %}">Add member</a>
+    <a href="{% url 'sacco_savings:accounts' %}">Open savings account</a>
+    <a href="{% url 'sacco_operations:list' 'loan-applications' %}">Review loan applications</a>
+    <a href="{% url 'sacco_operations:reports' %}">Generate reports</a>
+  </aside>
+</div>
+<script id="dashboard-data" type="application/json">
+{
+  "monthlyLabels": [{% for label in monthly_labels %}"{{ label|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}],
+  "monthlyDeposits": [{% for value in monthly_deposits %}{{ value }}{% if not forloop.last %},{% endif %}{% endfor %}],
+  "monthlyWithdrawals": [{% for value in monthly_withdrawals %}{{ value }}{% if not forloop.last %},{% endif %}{% endfor %}],
+  "savingsMix": [
+    {% for row in savings_mix %}{"label": "{{ row.account__product__kind|default:'Other'|escapejs }}", "value": {{ row.total|default:0 }} }{% if not forloop.last %},{% endif %}{% endfor %}
+  ],
+  "memberStatus": [
+    {% for row in member_status %}{"label": "{{ row.status|escapejs }}", "value": {{ row.total|default:0 }} }{% if not forloop.last %},{% endif %}{% endfor %}
+  ],
+  "accountStatus": [
+    {% for row in account_status %}{"label": "{{ row.status|escapejs }}", "value": {{ row.total|default:0 }} }{% if not forloop.last %},{% endif %}{% endfor %}
+  ],
+  "loanStatus": [
+    {% for row in loan_status %}{"label": "{{ row.status|escapejs }}", "count": {{ row.count|default:0 }}, "principal": {{ row.principal|default:0 }} }{% if not forloop.last %},{% endif %}{% endfor %}
+  ]
+}
+</script>
+{% endblock %}

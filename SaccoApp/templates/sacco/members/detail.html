@@ -1,0 +1,75 @@
+{% extends "sacco/members/base.html" %}
+
+{% block title %}{{ member.full_name }}{% endblock %}
+
+{% block content %}
+<section class="narrow" aria-labelledby="member-title">
+  <div class="heading">
+    <div>
+      <h1 id="member-title">{{ member.full_name }}</h1>
+      <p class="muted">Member profile</p>
+    </div>
+    <span class="badge">{{ member.status }}</span>
+  </div>
+  <div class="card card-body">
+    <dl class="facts">
+      <div><dt>Member number</dt><dd>{{ member.member_no }}</dd></div>
+      <div><dt>Branch</dt><dd>{{ member.branch.name }}</dd></div>
+      <div><dt>Joined on</dt><dd>{{ member.joined_on|date:"j M Y" }}</dd></div>
+    </dl>
+    <div class="actions">
+      {% if perms.SaccoApp.change_member %}
+        <a class="button" href="{% url 'sacco:member-edit' member.pk %}">Edit member</a>
+      {% endif %}
+      <a class="button secondary" href="{% url 'sacco:member-list' %}">Back to members</a>
+    </div>
+  </div>
+  {% if perms.SaccoApp.view_depositaccount or perms.SaccoApp.add_depositaccount %}
+    <section class="card card-body" aria-labelledby="member-accounts" style="margin-top: 1rem">
+      <h2 id="member-accounts">Accounts</h2>
+
+      {% if perms.SaccoApp.view_depositaccount %}
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Account number</th>
+                <th scope="col">Product</th>
+                <th scope="col">Currency</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for account in member.depositaccount_member_records.all %}
+                <tr>
+                  <td>{{ account.account_no }}</td>
+                  <td>{{ account.product.name }}</td>
+                  <td>{{ account.product.currency }}</td>
+                  <td>{{ account.status }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4">No accounts have been opened for this member.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      {% if perms.SaccoApp.add_depositaccount %}
+        {% url 'admin:SaccoApp_depositaccount_add' as add_account_url %}
+        {% if add_account_url %}
+          <p style="margin-top: 1rem">
+            <a class="button" href="{{ add_account_url }}?member={{ member.pk }}">Add account</a>
+          </p>
+        {% endif %}
+      {% endif %}
+    </section>
+  {% endif %}
+
+</section>
+
+{% if perms.SaccoApp.add_depositaccount and perms.SaccoApp.view_depositaccount and perms.SaccoApp.view_depositproduct and perms.SaccoApp.view_depositentry %}
+  <p><a class="button" href="{% url 'sacco_savings:open' member.pk %}">Open savings account</a></p>
+{% endif %}
+{% endblock %}
+

@@ -1,0 +1,24 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<section class="narrow">
+  <div class="heading"><div><h1>{{ heading }}</h1><p class="muted">{{ member.member_no }} · {{ member.full_name }}{% if account %} · {{ account.account_no }}{% endif %}</p></div></div>
+  <form method="post" class="card card-body">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% if no_till %}<p role="status">Ask your supervisor to open a till session for you in this branch.</p>{% endif %}
+    {% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+    {% for field in form.visible_fields %}
+      <div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+    {% endfor %}
+    <div class="actions">
+      <button class="button" type="submit"{% if no_till %} disabled{% endif %}>{{ heading }}</button>
+      {% if account %}
+      <a class="button secondary" href="{% url 'sacco_savings:statement' account.pk %}">Cancel</a>
+      {% else %}
+      <a class="button secondary" href="{% url 'sacco:member-detail' member.pk %}">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+</section>
+{% endblock %}
