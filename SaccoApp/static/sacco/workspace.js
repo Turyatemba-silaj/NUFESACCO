@@ -43,7 +43,7 @@
     return;
   }
 
-  const colors = ["#087767", "#e5ad4a", "#4c8da8", "#9b6db0", "#c66b50"];
+  const colors = ["#1764c5", "#e5ad4a", "#4c8da8", "#9b6db0", "#c66b50"];
 
   function setupCanvas(canvas) {
     const rect = canvas.getBoundingClientRect();
@@ -116,7 +116,7 @@
       });
     }
 
-    series(deposits, "#087767");
+    series(deposits, "#1764c5");
     series(withdrawals, "#e5ad4a");
     context.textAlign = "center";
     context.fillStyle = "#66807b";
@@ -185,7 +185,7 @@
       const barWidth = Math.min(34, groupWidth * .22);
       const memberHeight = memberValues[index] / maximum * chartHeight;
       const accountHeight = accountValues[index] / maximum * chartHeight;
-      context.fillStyle = "#087767";
+      context.fillStyle = "#1764c5";
       context.fillRect(x - barWidth - 2, height - padding.bottom - memberHeight, barWidth, memberHeight);
       context.fillStyle = "#e5ad4a";
       context.fillRect(x + 2, height - padding.bottom - accountHeight, barWidth, accountHeight);

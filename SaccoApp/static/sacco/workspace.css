@@ -1,35 +1,37 @@
 :root {
-  --ink: #173430;
-  --muted: #66807b;
-  --brand: #087767;
-  --brand-dark: #07564b;
-  --line: #dce7e4;
-  --background: #f4f7f6;
+  --ink: #153c63;
+  --muted: #5f7280;
+  --brand: #087f91;
+  --brand-dark: #153c63;
+  --brand-navy: #1b1e58;
+  --brand-cyan: #65c7d7;
+  --brand-gold: #db9d35;
+  --line: #b9dce2;
+  --background: #f4f8f9;
   --paper: #fff;
-  --gold: #e5ad4a;
 }
 
 body {
   background:
-    radial-gradient(circle at 100% 0, rgb(229 173 74 / 7%), transparent 24rem),
+    radial-gradient(circle at 100% 0, rgb(23 100 197 / 6%), transparent 24rem),
     var(--background);
 }
 body > main.wrap { max-width: 86rem; }
-.topbar { background: #203447; }
-.sacco-sidebar { background: #24384d; }
-.sidebar-nav a:focus-visible { outline-color: #86e7bf; }
+.topbar { background: var(--brand); }
+.sacco-sidebar { background: var(--brand); }
+.sidebar-nav a:focus-visible { outline-color: #db9d35; }
 .heading h1 { letter-spacing: -.025em; }
 .heading { gap: 1rem; }
 main .card { border-color: var(--line); box-shadow: 0 5px 18px rgb(24 43 59 / 6%); }
 main table { min-width: 100%; font-variant-numeric: tabular-nums; }
-main table thead th { background: #eaf1f6; color: #263f53; }
-main table tbody tr:nth-child(even) { background: #f8fafc; }
-main table tbody tr:hover { background: #edf7f3; }
+main table thead th { background: #dff2f4; color: #153c63; }
+main table tbody tr:nth-child(even) { background: #f7fbfb; }
+main table tbody tr:hover { background: #edf8f8; }
 main table td { vertical-align: top; overflow-wrap: anywhere; }
 main .field { max-width: 44rem; }
 main .field :is(input, select, textarea):focus {
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgb(7 104 91 / 14%);
+  box-shadow: 0 0 0 3px rgb(23 100 197 / 14%);
 }
 .sacco-directory {
   display: grid;
@@ -48,71 +50,6 @@ main .field :is(input, select, textarea):focus {
 }
 .sacco-directory li a:hover { text-decoration: underline; }
 
-.landing-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(18rem, .65fr);
-  align-items: center;
-  gap: 2rem;
-  min-height: 24rem;
-  margin-bottom: 1.25rem;
-  padding: clamp(2rem, 7vw, 5rem);
-  border-radius: 1.25rem;
-  color: #fff;
-  background:
-    radial-gradient(circle at 90% 10%, rgb(71 192 158 / 40%), transparent 28rem),
-    linear-gradient(135deg, #0b4c43, #087361);
-  box-shadow: 0 20px 50px rgb(7 76 67 / 20%);
-}
-.landing-hero::after {
-  content: "";
-  position: absolute;
-  inset: auto -5rem -8rem auto;
-  width: 18rem;
-  height: 18rem;
-  border: 1px solid rgb(255 255 255 / 10%);
-  border-radius: 50%;
-  box-shadow: 0 0 0 3rem rgb(255 255 255 / 3%), 0 0 0 7rem rgb(255 255 255 / 2%);
-}
-.landing-hero { position: relative; overflow: hidden; }
-.landing-hero > * { position: relative; z-index: 1; }
-.landing-hero h1 { max-width: 12ch; font-size: clamp(2.5rem, 6vw, 4.7rem); }
-.hero-copy { max-width: 39rem; margin: 1rem 0 1.5rem; color: #dff3ed; font-size: 1.1rem; }
-.eyebrow { margin-bottom: .45rem; color: #63c7ac; font-size: .78rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
-.landing-hero .eyebrow { color: #9fe3d1; }
-.hero-panel { display: grid; gap: .75rem; }
-.hero-stat {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem 1.2rem;
-  border: 1px solid rgb(255 255 255 / 18%);
-  border-radius: .8rem;
-  background: rgb(255 255 255 / 9%);
-  backdrop-filter: blur(8px);
-}
-.hero-stat strong { font-size: 1.8rem; }
-.feature-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
-.feature-grid h2 { margin: 0 0 .55rem; font-size: 1.1rem; }
-.feature-grid p { color: var(--muted); }
-.feature-grid .card {
-  position: relative;
-  min-height: 9.5rem;
-  overflow: hidden;
-  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
-}
-.feature-grid .card::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: linear-gradient(var(--gold), var(--brand));
-}
-.feature-grid .card:hover {
-  transform: translateY(-3px);
-  border-color: #bbd2cc;
-  box-shadow: 0 12px 28px rgb(24 52 48 / 10%);
-}
 .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
 .metric-card {
   display: grid;
@@ -134,7 +71,7 @@ main .field :is(input, select, textarea):focus {
 .quick-actions { display: grid; align-content: start; gap: .5rem; }
 .quick-actions h2 { margin-bottom: .55rem; }
 .quick-actions a { padding: .75rem; border: 1px solid var(--line); border-radius: .55rem; text-decoration: none; }
-.quick-actions a:hover { border-color: var(--brand); background: #edf7f3; }
+.quick-actions a:hover { border-color: var(--brand); background: #edf8f8; }
 .status { display: inline-block; padding: .2rem .55rem; border-radius: 999px; background: #edf2f5; font-size: .82rem; font-weight: 700; }
 .status.pending { background: #fff3cd; color: #735b00; }
 .status.approved, .status.paid { background: #daf1e8; color: #17654f; }
@@ -160,7 +97,7 @@ main .field :is(input, select, textarea):focus {
   place-items: center;
   min-height: 220px;
   color: var(--muted);
-  background: linear-gradient(135deg, #f8fbfa, #f1f6f4);
+  background: linear-gradient(135deg, #f8faff, #edf4fd);
   border: 1px dashed var(--line);
   border-radius: .75rem;
 }
@@ -185,7 +122,7 @@ main form p label,
 main form input,
 main form select,
 main form textarea {
-  border: 1px solid #afc3bd;
+  border: 1px solid #aebfd1;
   border-radius: .62rem;
   background: #fff;
   transition: border-color .15s ease, box-shadow .15s ease;
@@ -194,7 +131,7 @@ main form input:focus,
 main form select:focus,
 main form textarea:focus {
   border-color: var(--brand);
-  box-shadow: 0 0 0 4px rgb(8 119 103 / 10%);
+  box-shadow: 0 0 0 4px rgb(23 100 197 / 12%);
   outline: 0;
 }
 main .errorlist,
@@ -205,12 +142,11 @@ main .errorlist,
 @media (max-width: 760px) {
   main table th, main table td { padding: .65rem .75rem; }
   .sacco-directory { gap: .75rem; }
-  .landing-hero, .dashboard-grid, .request-layout, .analytics-grid { grid-template-columns: 1fr; }
-  .landing-hero { min-height: auto; }
-  .feature-grid, .metric-grid { grid-template-columns: repeat(2, 1fr); }
+  .dashboard-grid, .request-layout, .analytics-grid { grid-template-columns: 1fr; }
+  .metric-grid { grid-template-columns: repeat(2, 1fr); }
   .inline-form { grid-template-columns: 1fr; min-width: 18rem; }
 }
 
 @media (max-width: 520px) {
-  .feature-grid, .metric-grid { grid-template-columns: 1fr; }
+  .metric-grid { grid-template-columns: 1fr; }
 }

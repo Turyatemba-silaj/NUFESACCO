@@ -1,12 +1,12 @@
 <style>
   :root {
     --sidebar-width: 15rem;
-    --sidebar-bg: #26384a;
+    --sidebar-bg: #087f91;
     --sidebar-text: #ecf2f7;
-    --sidebar-accent: #45c2a1;
+    --sidebar-accent: #db9d35;
   }
 
-  .topbar { background: #213242; }
+  .topbar { background: var(--brand); }
 
   .sacco-sidebar {
     position: fixed;
@@ -55,7 +55,7 @@
 
   .sidebar-nav a:hover,
   .sidebar-nav a[aria-current] {
-    background: #354c60;
+    background: #153c63;
     color: #fff;
   }
 
@@ -65,6 +65,50 @@
   }
 
   .sidebar-submenu { padding-left: .7rem; }
+  .sidebar-section {
+    display: grid;
+    gap: .15rem;
+    margin-top: .55rem;
+    padding-top: .55rem;
+    border-top: 1px solid rgb(255 255 255 / 14%);
+  }
+  .sidebar-section-label {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.25rem;
+    padding: .35rem .75rem;
+    border: 0;
+    border-radius: .35rem;
+    background: transparent;
+    color: #b8e7ef;
+    font-size: .66rem;
+    font-weight: 850;
+    letter-spacing: .09em;
+    text-align: left;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .sidebar-section-label::after {
+    content: "+";
+    color: #fff;
+    font-size: 1rem;
+    line-height: 1;
+  }
+  .sidebar-section-label[aria-expanded="true"]::after { content: "−"; }
+  .sidebar-section-label:hover,
+  .sidebar-section-label:focus-visible {
+    background: rgb(255 255 255 / 10%);
+  }
+  .sidebar-section-links {
+    display: grid;
+    gap: .15rem;
+  }
+  .sidebar-section-links[hidden] { display: none; }
+  .sidebar-section-label[aria-expanded="false"] + .sidebar-section-links {
+    display: none;
+  }
 
   .sidebar-toggle {
     display: none;
@@ -98,37 +142,74 @@
     <nav class="sidebar-nav" aria-label="SACCO modules">
       {% if request.user.is_authenticated %}
         <a href="{% url 'sacco_central:dashboard' %}">Dashboard</a>
-        <a href="{% url 'sacco_central:payment-requests' %}">Payment requests</a>
-        <a href="{% url 'sacco_central:approval-inbox' %}">Approval inbox</a>
-      {% endif %}
-      {% if perms.SaccoApp.view_member %}
-        <a href="{{ member_url }}"{% if current.namespace == 'sacco' %} aria-current="{% if current.url_name == 'member-list' %}page{% else %}location{% endif %}"{% endif %}>Members</a>
       {% endif %}
 
+      <div class="sidebar-section">
+        <button type="button" class="sidebar-section-label" aria-expanded="true" aria-controls="sidebar-membership">Membership</button>
+        <div class="sidebar-section-links" id="sidebar-membership">
+        {% if perms.SaccoApp.view_member %}
+          <a href="{{ member_url }}"{% if current.namespace == 'sacco' %} aria-current="{% if current.url_name == 'member-list' %}page{% else %}location{% endif %}"{% endif %}>Members</a>
+        {% endif %}
+        {% if operations_url and perms.SaccoApp.view_branch %}
+          <a href="{% url 'sacco_operations:list' 'branches' %}"{% if current.kwargs.key == 'branches' or current.url_name == 'branch-add' or current.url_name == 'branch-edit' %} aria-current="{% if current.kwargs.key == 'branches' %}page{% else %}location{% endif %}"{% endif %}>Branches</a>
+        {% endif %}
+        {% if operations_url and perms.SaccoApp.view_memberkyc %}
+          <a href="{% url 'sacco_operations:list' 'member-kyc' %}"{% if current.kwargs.key == 'member-kyc' %} aria-current="page"{% endif %}>Member KYC</a>
+        {% endif %}
+        </div>
+      </div>
+
       {% if operations_url %}
-        <a href="{{ operations_url }}"{% if current.view_name == 'sacco_operations:home' %} aria-current="page"{% endif %}>Operations</a>
-        <div class="sidebar-submenu">
-          {% if perms.SaccoApp.view_branch %}
-            <a href="{% url 'sacco_operations:list' 'branches' %}"{% if current.kwargs.key == 'branches' or current.url_name == 'branch-add' or current.url_name == 'branch-edit' %} aria-current="{% if current.kwargs.key == 'branches' %}page{% else %}location{% endif %}"{% endif %}>Branches</a>
-          {% endif %}
-          {% if perms.SaccoApp.view_depositaccount %}
-            <a href="{% url 'sacco_operations:list' 'deposit-accounts' %}"{% if current.kwargs.key == 'deposit-accounts' %} aria-current="page"{% endif %}>Savings and shares</a>
-          {% endif %}
-          {% if perms.SaccoApp.view_loanapplication %}
-            <a href="{% url 'sacco_operations:list' 'loan-applications' %}"{% if current.kwargs.key == 'loan-applications' %} aria-current="page"{% endif %}>Loan applications</a>
-          {% endif %}
-          {% if perms.SaccoApp.view_payment %}
-            <a href="{% url 'sacco_operations:list' 'payments' %}"{% if current.kwargs.key == 'payments' %} aria-current="page"{% endif %}>Payments</a>
-          {% endif %}
-          {% if perms.SaccoApp.view_glaccount %}
-            <a href="{% url 'sacco_operations:list' 'gl-accounts' %}"{% if current.kwargs.key == 'gl-accounts' %} aria-current="page"{% endif %}>General ledger</a>
-          {% endif %}
-          {% if perms.SaccoApp.view_approvalrequest %}
-            <a href="{% url 'sacco_operations:list' 'approval-requests' %}"{% if current.kwargs.key == 'approval-requests' %} aria-current="page"{% endif %}>Approvals</a>
-          {% endif %}
-          {% if perms.SaccoApp.view_reportrun %}
-            <a href="{% url 'sacco_operations:list' 'report-runs' %}"{% if current.kwargs.key == 'report-runs' %} aria-current="page"{% endif %}>Reports</a>
-          {% endif %}
+        <div class="sidebar-section">
+          <button type="button" class="sidebar-section-label" aria-expanded="true" aria-controls="sidebar-accounts">Accounts</button>
+          <div class="sidebar-section-links" id="sidebar-accounts">
+            <a href="{% url 'sacco_savings:accounts' %}">Savings &amp; Juniors accounts</a>
+            {% if perms.SaccoApp.view_depositaccount %}
+              <a href="{% url 'sacco_operations:list' 'deposit-accounts' %}"{% if current.kwargs.key == 'deposit-accounts' %} aria-current="page"{% endif %}>All deposit accounts</a>
+            {% endif %}
+            {% if perms.SaccoApp.view_dividendrun %}
+              <a href="{% url 'sacco_operations:list' 'dividend-runs' %}"{% if current.kwargs.key == 'dividend-runs' %} aria-current="page"{% endif %}>Share dividends</a>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <button type="button" class="sidebar-section-label" aria-expanded="false" aria-controls="sidebar-loans">Loans</button>
+          <div class="sidebar-section-links" id="sidebar-loans" hidden>
+            {% if perms.SaccoApp.view_loanapplication %}
+              <a href="{% url 'sacco_operations:list' 'loan-applications' %}"{% if current.kwargs.key == 'loan-applications' %} aria-current="page"{% endif %}>Loan applications</a>
+            {% endif %}
+            {% if perms.SaccoApp.view_loanaccount %}
+              <a href="{% url 'sacco_operations:list' 'loan-accounts' %}"{% if current.kwargs.key == 'loan-accounts' %} aria-current="page"{% endif %}>Active loans</a>
+            {% endif %}
+            {% if perms.SaccoApp.view_loanproduct %}
+              <a href="{% url 'sacco_operations:list' 'loan-products' %}"{% if current.kwargs.key == 'loan-products' %} aria-current="page"{% endif %}>Loan products</a>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <button type="button" class="sidebar-section-label" aria-expanded="false" aria-controls="sidebar-payments">Payments &amp; control</button>
+          <div class="sidebar-section-links" id="sidebar-payments" hidden>
+            <a href="{% url 'sacco_central:payment-requests' %}">Payment requests</a>
+            <a href="{% url 'sacco_central:approval-inbox' %}">Approval inbox</a>
+            {% if perms.SaccoApp.view_payment %}
+              <a href="{% url 'sacco_operations:list' 'payments' %}"{% if current.kwargs.key == 'payments' %} aria-current="page"{% endif %}>Payment register</a>
+            {% endif %}
+            {% if perms.SaccoApp.view_glaccount %}
+              <a href="{% url 'sacco_operations:list' 'gl-accounts' %}"{% if current.kwargs.key == 'gl-accounts' %} aria-current="page"{% endif %}>General ledger</a>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <button type="button" class="sidebar-section-label" aria-expanded="false" aria-controls="sidebar-reporting">Reporting</button>
+          <div class="sidebar-section-links" id="sidebar-reporting" hidden>
+            <a href="{% url 'sacco_operations:reports' %}">Financial reports</a>
+            {% if perms.SaccoApp.view_reportrun %}
+              <a href="{% url 'sacco_operations:list' 'report-runs' %}"{% if current.kwargs.key == 'report-runs' %} aria-current="page"{% endif %}>Saved report runs</a>
+            {% endif %}
+          </div>
         </div>
       {% endif %}
 
@@ -162,5 +243,26 @@
       button.focus();
     }
   });
+
+  sidebar.querySelectorAll('.sidebar-section-label').forEach((label) => {
+    label.addEventListener('click', () => {
+      const expanded = label.getAttribute('aria-expanded') === 'true';
+      label.setAttribute('aria-expanded', String(!expanded));
+      const links = document.getElementById(label.getAttribute('aria-controls'));
+      if (links) {
+        links.hidden = expanded;
+      }
+    });
+  });
+
+  const activeLink = sidebar.querySelector('.sidebar-section-links a[aria-current="page"], .sidebar-section-links a[aria-current="location"]');
+  if (activeLink) {
+    const links = activeLink.closest('.sidebar-section-links');
+    if (links) {
+      links.hidden = false;
+      const label = sidebar.querySelector(`[aria-controls="${links.id}"]`);
+      if (label) label.setAttribute('aria-expanded', 'true');
+    }
+  }
 })();
 </script>

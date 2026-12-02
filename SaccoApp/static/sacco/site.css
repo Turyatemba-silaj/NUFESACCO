@@ -1,19 +1,22 @@
 :root {
-  --ink: #172c3b;
-  --muted: #526779;
-  --brand: #08675a;
-  --brand-dark: #064d45;
-  --line: #dce6ec;
+  --ink: #153c63;
+  --muted: #5f7280;
+  --brand: #087f91;
+  --brand-dark: #153c63;
+  --brand-navy: #1b1e58;
+  --brand-cyan: #65c7d7;
+  --brand-gold: #db9d35;
+  --line: #b9dce2;
   --paper: #fff;
-  --background: #f3f6fa;
+  --background: #f4f8f9;
   --danger: #a32130;
-  --sidebar-bg: #24374a;
-  --sidebar-accent: #65d6b1;
+  --sidebar-bg: #087f91;
+  --sidebar-accent: #db9d35;
 }
 
 body { background: var(--background); }
 .topbar { border-bottom: 1px solid rgb(255 255 255 / 12%); }
-.sacco-sidebar { box-shadow: 4px 0 18px rgb(23 44 59 / 9%); }
+.sacco-sidebar { box-shadow: 4px 0 18px rgb(18 63 120 / 12%); }
 .sidebar-nav a { overflow-wrap: anywhere; }
 body > main.wrap { max-width: 76rem; }
 
@@ -31,23 +34,23 @@ body > main.wrap { max-width: 76rem; }
 
 table { font-variant-numeric: tabular-nums; }
 th {
-  background: #eaf1f6;
-  color: #314a5d;
+  background: #dff2f4;
+  color: #153c63;
 }
 td { vertical-align: middle; }
-tbody tr:nth-child(even) { background: #f8fafc; }
-tbody tr:hover { background: #eef7f3; }
-.badge { color: #104d43; background: #e3f4ee; font-weight: 650; }
+tbody tr:nth-child(even) { background: #f8faff; }
+tbody tr:hover { background: #f1f7fe; }
+.badge { color: #123f78; background: #e8f1fd; font-weight: 650; }
 
 .button { transition: background-color .15s ease, border-color .15s ease; }
-.button.secondary { border-color: #b8cad4; }
-.field label { color: #263e50; }
+.button.secondary { border-color: #b8cbe0; }
+.field label { color: #24496f; }
 .field :is(input, select, textarea):focus {
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgb(8 103 90 / 14%);
+  box-shadow: 0 0 0 3px rgb(23 100 197 / 14%);
 }
 .member-dialog { border-radius: .85rem; }
-.member-dialog-header { background: #f5f8fb; }
+.member-dialog-header { background: #f3f7fd; }
 
 .sacco-table-tools {
   display: flex;

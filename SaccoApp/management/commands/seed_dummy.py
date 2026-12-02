@@ -138,15 +138,16 @@ class Command(BaseCommand):
             )
             gl_accounts.append(gl_account)
 
+        product_definitions = (
+            ("SAVINGS", "savings", "Savings account"),
+            ("SHARES", "shares", "Share capital account"),
+            ("JUNIORS", "juniors", "Juniors account"),
+        )
         products = []
-        for i in range(1, 4):
-            product, _ = DepositProduct.objects.get_or_create(
-                product_code=f"DUMMY-DP-{i:03d}",
-                defaults={
-                    "kind": "shares" if i == 3 else "savings",
-                    "name": f"DUMMY Deposit Product {i}",
-                    "currency": "UGX",
-                },
+        for product_code, kind, name in product_definitions:
+            product, _ = DepositProduct.objects.update_or_create(
+                product_code=product_code,
+                defaults={"kind": kind, "name": name, "currency": "UGX"},
             )
             products.append(product)
 
@@ -197,26 +198,29 @@ class Command(BaseCommand):
                 },
             )
 
+        loan_definitions = (
+            ("LP-SCHOOL", "School fee loan"),
+            ("LP-NORMAL", "Normal loan"),
+            ("LP-BUSINESS", "Small business loan"),
+            ("LP-CORPORATE", "Corporate loan"),
+            ("LP-ASSET", "Asset financing"),
+        )
         loan_products = []
-        for i in range(1, 4):
-            product, _ = LoanProduct.objects.get_or_create(
-                product_code=f"DUMMY-LP-{i:03d}",
-                defaults={
-                    "name": f"DUMMY Loan Product {i}",
-                    "currency": "UGX",
-                    "status": "active",
-                },
+        for product_code, name in loan_definitions:
+            product, _ = LoanProduct.objects.update_or_create(
+                product_code=product_code,
+                defaults={"name": name, "currency": "UGX", "status": "active"},
             )
             loan_products.append(product)
 
         loan_terms = []
         for i, product in enumerate(loan_products, 1):
-            terms, _ = LoanTermsVersion.objects.get_or_create(
+            terms, _ = LoanTermsVersion.objects.update_or_create(
                 product=product,
                 version_no=i,
                 defaults={
-                    "interest_method": "flat",
-                    "annual_rate": Decimal("12.000000"),
+                    "interest_method": "reducing_balance",
+                    "annual_rate": Decimal("3.000000"),
                     "grace_period": i,
                     "fee_rules": {"opening_fee": "1%"},
                     "allocation_order": ["fee", "interest", "principal"],

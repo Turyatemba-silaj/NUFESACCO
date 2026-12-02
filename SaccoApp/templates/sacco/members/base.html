@@ -7,13 +7,16 @@
   <title>{% block title %}Members{% endblock %} | NUFE SACCO</title>
   <style>
     :root {
-      --ink: #122b2a;
-      --muted: #607773;
-      --brand: #087767;
-      --brand-dark: #07564b;
-      --line: #dfe9e6;
+      --ink: #153c63;
+      --muted: #5f7280;
+      --brand: #087f91;
+      --brand-dark: #153c63;
+      --brand-navy: #1b1e58;
+      --brand-cyan: #65c7d7;
+      --brand-gold: #db9d35;
+      --line: #b9dce2;
       --paper: #fff;
-      --background: #f4f7f6;
+      --background: #f4f8f9;
       --danger: #a32029;
     }
 
@@ -32,13 +35,13 @@
     [hidden] { display: none !important; }
     a { color: var(--brand-dark); text-underline-offset: .18em; }
     a:hover { text-decoration-thickness: 2px; }
-    :focus-visible { outline: 3px solid #965302; outline-offset: 3px; }
+    :focus-visible { outline: 3px solid #db9d35; outline-offset: 3px; }
     h1, p { margin: 0; }
     h1 { font-size: clamp(1.65rem, 4vw, 2.5rem); line-height: 1.15; }
     p + p { margin-top: .65rem; }
 
     .wrap { width: min(1120px, calc(100% - 2rem)); margin-inline: auto; }
-    .topbar { background: var(--brand-dark); color: #fff; }
+    .topbar { background: var(--brand); color: #fff; }
     .topbar .wrap {
       display: flex;
       flex-wrap: wrap;
@@ -50,6 +53,33 @@
 
     .topbar a { color: inherit; }
     .brand { font-weight: 750; letter-spacing: .04em; text-decoration: none; }
+    .topbar nav {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: .2rem;
+      margin-left: auto;
+    }
+    .topbar nav a,
+    .topbar nav button {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.5rem;
+      padding: .45rem .6rem;
+      border: 0;
+      border-radius: .35rem;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-size: .78rem;
+      font-weight: 750;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .topbar nav a:hover,
+    .topbar nav button:hover { background: rgb(255 255 255 / 14%); }
     main { padding-block: clamp(1.5rem, 5vw, 3rem); }
 
     .heading, .toolbar, .actions, .pagination {
@@ -97,8 +127,8 @@
     .scroll { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
     th, td { padding: .85rem 1.25rem; text-align: left; border-top: 1px solid var(--line); }
-    th { font-size: .9rem; white-space: nowrap; background: #eaf2ef; }
-    tbody tr:hover { background: #f4faf7; }
+    th { font-size: .9rem; white-space: nowrap; background: #dff2f4; }
+    tbody tr:hover { background: #edf8f8; }
     td a { font-weight: 650; }
     .empty { text-align: center; padding: 2rem 1rem; color: var(--muted); }
     .pagination { border-top: 1px solid var(--line); }
@@ -107,7 +137,7 @@
       display: inline-block;
       padding: .15rem .6rem;
       border-radius: 1rem;
-      background: #eaf2ef;
+      background: #e8f1fd;
       font-size: .85rem;
       overflow-wrap: anywhere;
     }
@@ -121,7 +151,7 @@
       padding: .55rem .7rem;
       color: var(--ink);
       background: #fff;
-      border: 1px solid #879d96;
+      border: 1px solid #aebfd1;
       border-radius: .5rem;
       font: inherit;
     }
@@ -143,20 +173,19 @@
   {% include "sacco/members/sidebar.html" %}
   <header class="topbar">
     <div class="wrap">
-      <a class="brand" href="{% url 'sacco:member-list' %}">NUFE SACCO</a>
+      <a class="brand" href="{% url 'sacco_central:landing' %}">NUFE SACCO</a>
       <nav aria-label="Main navigation">
-        <a href="{% url 'sacco:member-list' %}">Members</a>
-        <a href="{% url 'sacco_operations:home' %}">Operations</a>
-      {% if perms.SaccoApp.view_depositaccount and perms.SaccoApp.view_depositentry %}
-        <a href="{% url 'sacco_savings:accounts' %}">Savings</a>
-      {% endif %}
+        <a href="{% url 'sacco_central:landing' %}#home">Home</a>
+        <a href="{% url 'sacco_central:landing' %}#about">About us</a>
+        <a href="{% url 'sacco_central:landing' %}#loans">Our loans</a>
+        <a href="{% url 'sacco_central:landing' %}#membership">Membership</a>
+        <a href="{% url 'sacco_operations:reports' %}">Reports</a>
+        <a href="{% url 'sacco_central:login' %}">E-services</a>
       {% if request.user.is_authenticated %}
         <form method="post" action="{% url 'sacco_central:logout' %}" style="display:inline;">
           {% csrf_token %}
-          <button type="submit" style="border:0;background:none;color:inherit;font:inherit;cursor:pointer;">Logout</button>
+          <button type="submit">Logout</button>
         </form>
-      {% else %}
-        <a href="{% url 'sacco_central:login' %}">Sign in</a>
       {% endif %}
       </nav>
     </div>

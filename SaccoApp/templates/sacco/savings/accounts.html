@@ -1,7 +1,7 @@
 {% extends "sacco/members/base.html" %}
 {% block title %}Savings accounts{% endblock %}
 {% block content %}
-<div class="heading"><h1>Savings accounts</h1>
+<div class="heading"><h1>Savings and Juniors accounts</h1>
 {% if perms.SaccoApp.view_glaccount and perms.SaccoApp.view_journalentry and perms.SaccoApp.view_journalline %}
 <a class="button secondary" href="{% url 'sacco_savings:trial-balance' %}">Trial balance</a>
 {% endif %}</div>

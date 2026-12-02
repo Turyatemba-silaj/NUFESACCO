@@ -7,7 +7,12 @@ from django.test import TestCase
 from django.utils import timezone
 
 from . import models as m
-from .savings_workflow import post_cash_deposit
+from .savings_workflow import (
+    AccountOpeningForm,
+    eligible_dividend_allocations,
+    post_cash_deposit,
+    share_capital_balance,
+)
 
 
 class SavingsPostingTests(TestCase):
@@ -65,3 +70,91 @@ class SavingsPostingTests(TestCase):
             post_cash_deposit(self.user, self.account.pk, self.session.pk, Decimal("100000"), uuid4())
         self.assertFalse(m.Payment.objects.exists())
         self.assertFalse(m.JournalEntry.objects.exists())
+
+    def test_dividends_use_share_capital_not_savings_or_juniors(self):
+        member = self.account.member
+        share_product = m.DepositProduct.objects.create(
+            product_code="SHR", kind="shares", name="Share capital", currency="UGX",
+        )
+        share_account = m.DepositAccount.objects.create(
+            member=member,
+            product=share_product,
+            account_no="SHR-001",
+            opened_on=timezone.localdate(),
+            status="active",
+        )
+        journal = m.JournalEntry.objects.create(
+            period=self.period,
+            branch=member.branch,
+            posting_reference="SHARE-PURCHASE",
+            effective_on=timezone.localdate(),
+            posted_at=timezone.now(),
+            status="posted",
+        )
+        m.ShareTransaction.objects.create(
+            account=share_account,
+            journal=journal,
+            transaction_type="purchase",
+            quantity=100,
+            unit_price=Decimal("100.00"),
+            value_date=timezone.localdate(),
+            status="approved",
+        )
+        self.assertEqual(share_capital_balance(share_account), Decimal("10000.00"))
+        self.assertEqual(share_capital_balance(self.account), Decimal("0"))
+
+        approval = m.ApprovalRequest.objects.create(
+            requested_by=m.UserAccount.objects.get(auth_user=self.user),
+            branch=member.branch,
+            action_type="dividend-run",
+            amount=Decimal("500.00"),
+            currency="UGX",
+            submitted_at=timezone.now(),
+            status="approved",
+        )
+        run = m.DividendRun.objects.create(
+            share_product=share_product,
+            period=self.period,
+            approval=approval,
+            rate=Decimal("0.050000"),
+            record_date=timezone.localdate(),
+            status="approved",
+        )
+        allocations = eligible_dividend_allocations(run)
+        self.assertEqual(len(allocations), 1)
+        allocation = allocations[0]
+        self.assertEqual(allocation.share_account, share_account)
+        self.assertEqual(allocation.eligible_amount, Decimal("10000.00"))
+        self.assertEqual(allocation.dividend_amount, Decimal("500.00"))
+
+    def test_juniors_account_requires_guardians_child_record(self):
+        member = self.account.member
+        child_member = m.Member.objects.create(
+            branch=member.branch,
+            member_no="CHILD 001",
+            full_name="Junior Test",
+            joined_on=timezone.localdate(),
+            status="active",
+        )
+        child = m.ChildAccount.objects.create(
+            guardian=member,
+            member=child_member,
+            child_full_name="Junior Test",
+            date_of_birth=timezone.localdate(),
+            status="active",
+        )
+        juniors_product = m.DepositProduct.objects.create(
+            product_code="JNR",
+            kind="juniors",
+            name="Juniors",
+            currency="UGX",
+        )
+        form = AccountOpeningForm(
+            data={
+                "product": juniors_product.pk,
+                "account_no": "JNR-001",
+                "child_account": child.pk,
+            },
+            member=member,
+        )
+        self.assertTrue(form.is_valid(), form.errors)

@@ -78,7 +78,11 @@ class OperationsCreateView(OperationsStaffMixin, CreateView):
         form_class = forms.modelform_factory(self.model, fields=fields, widgets=widgets)
         if self.key == "deposit-products":
             form_class.base_fields["kind"] = forms.ChoiceField(
-                choices=[("savings", "Savings"), ("shares", "Shares")]
+                choices=[
+                    ("savings", "Savings account"),
+                    ("shares", "Share capital account"),
+                    ("juniors", "Juniors account"),
+                ]
             )
         if self.key == "gl-accounts":
             form_class.base_fields["account_type"] = forms.ChoiceField(

@@ -193,7 +193,10 @@ class DepositProduct(models.Model):
 
     class Meta:
         constraints = [
-            models.CheckConstraint(condition=models.Q(kind__in=['savings', 'shares']), name='sacco_depositproduct_check'),
+            models.CheckConstraint(
+                condition=models.Q(kind__in=['savings', 'shares', 'juniors']),
+                name='sacco_depositproduct_check',
+            ),
         ]
 
     def __str__(self):

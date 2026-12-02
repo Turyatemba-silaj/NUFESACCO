@@ -62,9 +62,9 @@
 </div>
 <script id="dashboard-data" type="application/json">
 {
-  "monthlyLabels": [{% for label in monthly_labels %}"{{ label|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}],
-  "monthlyDeposits": [{% for value in monthly_deposits %}{{ value }}{% if not forloop.last %},{% endif %}{% endfor %}],
-  "monthlyWithdrawals": [{% for value in monthly_withdrawals %}{{ value }}{% if not forloop.last %},{% endif %}{% endfor %}],
+  "monthlyLabels": {{ monthly_labels|safe|default:"[]" }},
+  "monthlyDeposits": {{ monthly_deposits|safe|default:"[]" }},
+  "monthlyWithdrawals": {{ monthly_withdrawals|safe|default:"[]" }},
   "savingsMix": [
     {% for row in savings_mix %}{"label": "{{ row.account__product__kind|default:'Other'|escapejs }}", "value": {{ row.total|default:0 }} }{% if not forloop.last %},{% endif %}{% endfor %}
   ],

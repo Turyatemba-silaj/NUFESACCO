@@ -1,26 +1,123 @@
-{% extends "sacco/members/base.html" %}
-{% block title %}Welcome{% endblock %}
-{% block content %}
-<section class="landing-hero">
-  <div>
-    <p class="eyebrow">NUFE SACCO</p>
-    <h1>Grow together. Manage with confidence.</h1>
-    <p class="hero-copy">Membership, savings, loans, payments and approvals in one secure, connected SACCO workspace.</p>
-    <div class="actions">
-      <a class="button" href="{% url 'sacco_central:login' %}">Staff sign in</a>
-      <a class="button secondary" href="{% url 'sacco_operations:reports' %}">View reports</a>
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#087f91">
+  <title>Nansana Unity Finance Entrepreneurs SACCO</title>
+  <link rel="stylesheet" href="{% static 'sacco/home.css' %}">
+</head>
+<body class="public-home">
+  <header class="home-header" id="home">
+    <div class="home-header-inner">
+      <a class="home-brand" href="{% url 'sacco_central:landing' %}" aria-label="NUFE SACCO home">
+        <span class="home-brand-mark" aria-hidden="true">
+          <span class="brand-hands">↳</span>
+          <strong>$</strong>
+        </span>
+        <span class="home-brand-copy">
+          <strong>NANSANA</strong>
+          <b>UNITY FINANCE</b>
+          <small>ENTREPRENEURS SACCO</small>
+        </span>
+      </a>
+      <a class="home-sign-in" href="{% url 'sacco_central:login' %}">
+        Staff sign in <span aria-hidden="true">→</span>
+      </a>
     </div>
-  </div>
-  <div class="hero-panel" aria-label="Platform highlights">
-    <div class="hero-stat"><strong>16</strong><span>Connected modules</span></div>
-    <div class="hero-stat"><strong>1</strong><span>Central workspace</span></div>
-    <div class="hero-stat"><strong>24/7</strong><span>Secure access</span></div>
-  </div>
-</section>
-<section class="feature-grid" aria-label="Core capabilities">
-  <article class="card card-body"><h2>Membership</h2><p>Searchable profiles, KYC, next of kin and member self-service.</p></article>
-  <article class="card card-body"><h2>Savings & shares</h2><p>Account balances, statements, holds, ownership and controlled transactions.</p></article>
-  <article class="card card-body"><h2>Loans</h2><p>Applications, guarantors, collateral, repayment schedules and recovery.</p></article>
-  <article class="card card-body"><h2>Maker-checker</h2><p>Requests, independent approvals, audit trails and approved payments.</p></article>
-</section>
-{% endblock %}
+  </header>
+
+  <nav class="home-nav" aria-label="Main navigation">
+    <div class="home-nav-inner">
+      <a href="#home" aria-current="page">Home</a>
+      <a href="#about">About us</a>
+      <a href="#loans">Our loans</a>
+      <a href="#membership">Membership</a>
+      <a href="{% url 'sacco_operations:reports' %}">Reports</a>
+      <a href="{% url 'sacco_central:login' %}">E-services</a>
+    </div>
+  </nav>
+
+  <main>
+    <span id="about" class="home-anchor" aria-hidden="true"></span>
+    <section class="home-hero" aria-labelledby="home-title">
+      <div class="home-hero-copy">
+        <p class="home-eyebrow">Unity is our strength</p>
+        <p class="home-celebration">Happy <span>new month!</span></p>
+        <h1 id="home-title">NANSANA<br><b>Unity finance</b><small>Entrepreneurs SACCO</small></h1>
+        <p>Wishing you a month filled with new opportunities, growth &amp; success.<br>Thank you for trusting us.</p>
+        <div class="home-hero-actions">
+          <a class="home-button home-button-light" href="{% url 'sacco_central:login' %}">Access e-services <span aria-hidden="true">→</span></a>
+          <a class="home-text-link" href="#loans">Explore our loans</a>
+        </div>
+      </div>
+      <div class="home-hero-art" role="img" aria-label="Nansana Unity Finance Entrepreneurs SACCO office and services">
+        <div class="loan-badge"><span>Low interest<br>on loans</span><strong>3%</strong><small>on loans</small></div>
+      </div>
+    </section>
+
+    <section class="home-membership home-content" id="membership" aria-label="Membership details">
+      <article>
+        <div class="membership-icon" aria-hidden="true">♟</div>
+        <div><small>Membership</small><strong>25K</strong><span>One Time Payment</span></div>
+      </article>
+      <article>
+        <div class="membership-icon" aria-hidden="true">▰</div>
+        <div><small>Share capital</small><strong>10K</strong><span>Per Share</span></div>
+      </article>
+      <article class="savings-promise">
+        <div><strong>Juniors account</strong><span>✓ Opened by a parent for their children</span></div>
+      </article>
+    </section>
+
+    <section class="home-loans home-content" id="loans" aria-labelledby="loans-title">
+      <h2 id="loans-title">Our loan products</h2>
+      <div class="home-loan-grid">
+        <article>
+          <span class="loan-icon" aria-hidden="true">▤</span>
+          <h3>School fee loan</h3>
+          <p>Get tuition and school-related expenses covered on easy terms.</p>
+        </article>
+        <article>
+          <span class="loan-icon" aria-hidden="true">◉</span>
+          <h3>Normal loan</h3>
+          <p>Meet your personal needs with quick and affordable loans.</p>
+        </article>
+        <article>
+          <span class="loan-icon" aria-hidden="true">▥</span>
+          <h3>Small business loans</h3>
+          <p>Grow your business with capital that supports ambitions.</p>
+        </article>
+        <article>
+          <span class="loan-icon" aria-hidden="true">▦</span>
+          <h3>Corporate loan</h3>
+          <p>Tailored financing solutions for companies and institutions.</p>
+        </article>
+        <article class="asset-loan">
+          <span class="loan-icon" aria-hidden="true">⌂</span>
+          <div><h3>Asset financing</h3><p>Finance assets such as land, building, machinery and equipment with comfortable installments.</p></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="home-footer">
+    <div class="home-benefits">
+      <div><span aria-hidden="true">✓</span><strong>All loans are on reducing balance</strong></div>
+      <ul><li>3% on loans</li><li>Fair, transparent and affordable</li><li>Quick processing</li></ul>
+    </div>
+    <div class="home-footer-inner">
+      <div class="footer-contact">
+        <span class="footer-circle" aria-hidden="true">☎</span>
+        <div><small>Contact us</small><strong>0755 870 670 / 0777 670 917</strong><strong>supersavingscheme@gmail.com</strong></div>
+      </div>
+      <div class="footer-location">
+        <div><span class="footer-circle" aria-hidden="true">●</span><strong>Location: Wakiso, Nansana Municipality,<br>Old Kireka 7/8 Zone</strong></div>
+        <div><span class="footer-circle" aria-hidden="true">f</span><strong>Nansana Unity Finance Entrepreneurs Sacco</strong></div>
+      </div>
+      <a href="{% url 'sacco_central:login' %}">Staff sign in →</a>
+    </div>
+  </footer>
+</body>
+</html>

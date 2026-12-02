@@ -12,9 +12,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from .models import (
-    Branch, DepositAccount, DepositEntry, DepositGLMapping, DepositProduct,
+    Branch, ChildAccount, DepositAccount, DepositEntry, DepositGLMapping, DepositProduct,
     FiscalPeriod, GLAccount, JournalEntry, JournalLine, Member, Payment, PaymentChannel,
-    PaymentPosting, TillSession, UserRole,
+    PaymentPosting, TillSession, UserRole, DividendRun, DividendAllocation, ShareTransaction,
 )
 
 
@@ -42,8 +42,66 @@ def branch_scope(user):
 
 def account_scope(user):
     return DepositAccount.objects.filter(
-        member__branch__in=branch_scope(user), product__kind__iexact="savings",
+        member__branch__in=branch_scope(user),
+        product__kind__in=["savings", "juniors"],
     ).select_related("member", "member__branch", "product")
+
+
+def share_account_scope(user):
+    return DepositAccount.objects.filter(
+        member__branch__in=branch_scope(user),
+        product__kind__iexact="shares",
+        status__iexact="active",
+    ).select_related("member", "member__branch", "product")
+
+
+def share_capital_balance(account, as_of=None):
+    """Return the member's approved share capital balance as of a record date."""
+    if account.product.kind.lower() != "shares":
+        return Decimal("0")
+    transactions = ShareTransaction.objects.filter(
+        account=account,
+        status__iexact="approved",
+    )
+    if as_of is not None:
+        transactions = transactions.filter(value_date__lte=as_of)
+    balance = Decimal("0")
+    for transaction in transactions:
+        value = Decimal(transaction.quantity) * transaction.unit_price
+        kind = transaction.transaction_type.lower()
+        if kind in ("purchase", "purchase_added", "issue", "capitalization", "credit"):
+            balance += value
+        elif kind in ("redemption", "transfer_out", "debit"):
+            balance -= value
+    return max(balance, Decimal("0"))
+
+
+def eligible_dividend_allocations(run):
+    """Create share-based dividend allocations; savings and Juniors balances are excluded."""
+    if run.status.lower() not in ("draft", "calculated", "approved"):
+        raise ValidationError("A dividend run must be in draft, calculated or approved status.")
+    allocations = []
+    with transaction.atomic():
+        run = DividendRun.objects.select_for_update().get(pk=run.pk)
+        for account in DepositAccount.objects.filter(
+            member__branch=run.approval.branch,
+            product=run.share_product,
+            product__kind__iexact="shares",
+            status__iexact="active",
+        ):
+            eligible_amount = share_capital_balance(account, run.record_date)
+            if eligible_amount <= 0:
+                continue
+            allocation, _ = DividendAllocation.objects.update_or_create(
+                run=run,
+                share_account=account,
+                defaults={
+                    "eligible_amount": eligible_amount,
+                    "dividend_amount": eligible_amount * run.rate,
+                },
+            )
+            allocations.append(allocation)
+    return allocations
 
 
 def teller_sessions(user, account):
@@ -56,15 +114,39 @@ def teller_sessions(user, account):
 
 
 class AccountOpeningForm(forms.ModelForm):
+    child_account = forms.ModelChoiceField(
+        queryset=ChildAccount.objects.none(),
+        required=False,
+        label="Child account",
+        help_text="Required when opening a Juniors account.",
+    )
+
     class Meta:
         model = DepositAccount
         fields = ("product", "account_no")
 
     def __init__(self, *args, **kwargs):
+        member = kwargs.pop("member", None)
         super().__init__(*args, **kwargs)
-        self.fields["product"].queryset = DepositProduct.objects.filter(kind__iexact="savings")
+        self.fields["product"].queryset = DepositProduct.objects.filter(
+            kind__in=["savings", "juniors"]
+        )
         self.fields["product"].label_from_instance = lambda product: f"{product.name} ({product.currency})"
         self.fields["account_no"].label = "Account number"
+        if member is not None:
+            self.fields["child_account"].queryset = ChildAccount.objects.filter(
+                guardian=member, status__iexact="active",
+            ).select_related("member")
+
+    def clean(self):
+        cleaned = super().clean()
+        product = cleaned.get("product")
+        child_account = cleaned.get("child_account")
+        if product and product.kind.lower() == "juniors" and child_account is None:
+            self.add_error("child_account", "Select the child for this Juniors account.")
+        if product and product.kind.lower() != "juniors" and child_account is not None:
+            self.add_error("child_account", "Child selection is only valid for Juniors accounts.")
+        return cleaned
 
 
 class CashDepositForm(forms.Form):
@@ -183,18 +265,33 @@ def open_account(request, member_id):
     require_permissions(request.user, (Member, "view"), (DepositAccount, "view"),
                         (DepositAccount, "add"), (DepositProduct, "view"), (DepositEntry, "view"))
     member = get_object_or_404(Member, pk=member_id, branch__in=branch_scope(request.user))
-    form = AccountOpeningForm(request.POST if request.method == "POST" else None)
+    form = AccountOpeningForm(
+        request.POST if request.method == "POST" else None,
+        member=member,
+    )
     if request.method == "POST" and form.is_valid():
         if member.status.lower() != "active":
             form.add_error(None, "Activate this member before opening a savings account.")
         else:
             account = form.save(commit=False)
-            account.member = member
+            child_account = form.cleaned_data.get("child_account")
+            if account.product.kind.lower() == "juniors":
+                account.member = child_account.member
+                if child_account.member.branch_id != member.branch_id:
+                    form.add_error("child_account", "The child and guardian must belong to the same branch.")
+                    return render(request, "sacco/savings/form.html", {
+                        "form": form, "heading": "Open Juniors account", "member": member,
+                    })
+            else:
+                account.member = member
             account.opened_on = timezone.localdate()
             account.status = "active"
             try:
                 with transaction.atomic():
                     account.save()
+                    if child_account is not None:
+                        child_account.deposit_account = account
+                        child_account.save(update_fields=["deposit_account"])
             except IntegrityError:
                 if DepositAccount.objects.filter(account_no=account.account_no).exists():
                     form.add_error("account_no", "This account number is already in use.")
