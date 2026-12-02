@@ -273,6 +273,7 @@ class DividendRun(models.Model):
 class DividendAllocation(models.Model):
     run = models.ForeignKey('DividendRun', on_delete=models.PROTECT, related_name='dividendallocation_run_records')
     share_account = models.ForeignKey('DepositAccount', on_delete=models.PROTECT, related_name='dividendallocation_share_account_records')
+    destination_account = models.ForeignKey('DepositAccount', on_delete=models.PROTECT, related_name='dividendallocation_destination_records', null=True, blank=True)
     payout_entry = models.OneToOneField('DepositEntry', on_delete=models.PROTECT, related_name='dividendallocation_payout_entry_records', null=True, blank=True)
     eligible_amount = models.DecimalField(max_digits=20, decimal_places=2)
     dividend_amount = models.DecimalField(max_digits=20, decimal_places=2)
@@ -366,8 +367,11 @@ class LoanApplication(models.Model):
     member = models.ForeignKey('Member', on_delete=models.PROTECT, related_name='loanapplication_member_records')
     terms = models.ForeignKey('LoanTermsVersion', on_delete=models.PROTECT, related_name='loanapplication_terms_records')
     approval = models.OneToOneField('ApprovalRequest', on_delete=models.PROTECT, related_name='loanapplication_approval_records')
+    disbursement_approval = models.OneToOneField('ApprovalRequest', on_delete=models.PROTECT, related_name='loanapplication_disbursement_records', null=True, blank=True)
     application_no = models.CharField(max_length=255, unique=True)
     requested_amount = models.DecimalField(max_digits=20, decimal_places=2)
+    tenor_months = models.PositiveIntegerField(default=12)
+    reviewed_schedule_on = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=255)
 
     def __str__(self):

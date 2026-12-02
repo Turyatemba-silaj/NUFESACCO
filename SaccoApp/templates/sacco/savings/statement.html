@@ -5,6 +5,7 @@
   <div><h1>Savings statement</h1><p class="muted">{{ account.account_no }} Â· {{ account.member.full_name }}</p></div>
   <div class="actions">
     {% if can_deposit %}<a class="button" href="{% url 'sacco_savings:deposit' account.pk %}">Record cash deposit</a>{% endif %}
+    {% if can_withdraw and account.product.kind == "savings" %}<a class="button secondary" href="{% url 'sacco_savings:withdraw' account.pk %}">Record cash withdrawal</a>{% endif %}
     <a class="button secondary" href="{% url 'sacco_savings:accounts' %}">Savings accounts</a>
   </div>
 </div>

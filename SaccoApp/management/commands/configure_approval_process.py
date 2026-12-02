@@ -11,6 +11,7 @@ ACTION_TYPES = (
     "withdrawal",
     "loan_disbursement",
     "loan_application",
+    "dividend_run",
     "refund",
     "expense_payment",
     "supplier_payment",
@@ -59,5 +60,5 @@ class Command(BaseCommand):
                     )
 
         self.stdout.write(self.style.SUCCESS(
-            "Configured payment and loan-application maker-checker approval policies."
+            "Configured payment, loan and dividend maker-checker approval policies."
         ))

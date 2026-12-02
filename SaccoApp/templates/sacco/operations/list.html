@@ -19,7 +19,7 @@
       <thead>
         <tr>
           {% for heading in headings %}<th scope="col">{{ heading|capfirst }}</th>{% endfor %}
-          {% if module.key == "branches" and can_change_branch %}<th scope="col">Actions</th>{% endif %}
+          {% if module.key == "branches" and can_change_branch or module.key == "fiscal-periods" and can_close_period or module.key == "loan-applications" and can_review_loans or module.key == "loan-accounts" and can_repay_loans or module.key == "dividend-allocations" and can_pay_dividends %}<th scope="col">Actions</th>{% endif %}
         </tr>
       </thead>
       <tbody>
@@ -28,6 +28,18 @@
             {% for cell in cells %}<td>{{ cell|default_if_none:"?" }}</td>{% endfor %}
             {% if module.key == "branches" and can_change_branch %}
               <td><a href="{% url 'sacco_operations:branch-edit' pk %}">Edit</a></td>
+            {% endif %}
+            {% if module.key == "fiscal-periods" and can_close_period %}
+              <td>{% if cells.3|lower == "open" %}<a href="{% url 'sacco_operations:period-close' pk %}">Review close</a>{% else %}—{% endif %}</td>
+            {% endif %}
+            {% if module.key == "loan-applications" and can_review_loans %}
+              <td>{% if pk in reviewable_loan_ids %}<a href="{% url 'sacco_operations:loan-disbursement-review' pk %}">Review schedule</a>{% else %}—{% endif %}</td>
+            {% endif %}
+            {% if module.key == "loan-accounts" and can_repay_loans %}
+              <td>{% if pk in repayable_loan_ids %}<a href="{% url 'sacco_operations:loan-repayment' pk %}">Record repayment</a>{% else %}—{% endif %}</td>
+            {% endif %}
+            {% if module.key == "dividend-allocations" and can_pay_dividends %}
+              <td>{% if pk in payable_dividend_ids %}<a href="{% url 'sacco_operations:dividend-payout' pk %}">Choose destination & pay</a>{% else %}—{% endif %}</td>
             {% endif %}
           </tr>
         {% empty %}

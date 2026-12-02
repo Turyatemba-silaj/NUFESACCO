@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.db.models import Count, Sum
 from django.db.models.functions import TruncMonth
 from decimal import Decimal
+from uuid import uuid4
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
@@ -17,8 +18,12 @@ from .models import (
     ApprovalStep,
     AuditEvent,
     Branch,
+    FiscalPeriod,
+    JournalEntry,
+    JournalLine,
     Payment,
     PaymentChannel,
+    PaymentPosting,
     SettlementAccount,
     UserAccount,
     UserRole,
@@ -26,8 +31,13 @@ from .models import (
     DepositAccount,
     DepositEntry,
     DepositProduct,
+    DividendRun,
     LoanApplication,
     LoanAccount,
+    LoanEvent,
+    LoanGLMapping,
+    LoanInstallment,
+    LoanSchedule,
 )
 
 
@@ -212,7 +222,6 @@ class RequestPaymentForm(forms.Form):
     branch = forms.ModelChoiceField(queryset=Branch.objects.filter(status__iexact="active"))
     action_type = forms.ChoiceField(choices=[
         ("withdrawal", "Withdrawal"),
-        ("loan_disbursement", "Loan disbursement"),
         ("refund", "Refund"),
         ("expense_payment", "Expense payment"),
         ("supplier_payment", "Supplier payment"),
@@ -355,10 +364,26 @@ def decide_request(request, step_id):
             step.request.status = "rejected"
             step.request.save(update_fields=["status"])
             LoanApplication.objects.filter(approval=step.request).update(status="rejected")
+            LoanApplication.objects.filter(
+                disbursement_approval=step.request,
+            ).update(status="rejected")
+            DividendRun.objects.filter(approval=step.request).update(status="rejected")
         elif not ApprovalStep.objects.filter(request=step.request, decision__isnull=True).exists():
             step.request.status = "approved"
             step.request.save(update_fields=["status"])
             LoanApplication.objects.filter(approval=step.request).update(status="approved")
+            LoanApplication.objects.filter(
+                disbursement_approval=step.request,
+            ).update(status="disbursement_approved")
+            runs = DividendRun.objects.filter(approval=step.request)
+            runs.update(status="approved")
+            from .savings_workflow import (
+                eligible_dividend_allocations,
+                post_dividend_declaration,
+            )
+            for run in runs:
+                eligible_dividend_allocations(run)
+                post_dividend_declaration(run, account)
 
         AuditEvent.objects.create(
             staff_actor=account,
@@ -384,6 +409,21 @@ def disburse_request(request, request_id):
         pk=request_id,
         status__iexact="approved",
     )
+    loan_application = None
+    if approval_request.action_type.lower() == "loan_disbursement":
+        loan_application = get_object_or_404(
+            LoanApplication.objects.select_related("member__branch", "terms__product"),
+            disbursement_approval=approval_request,
+            status__iexact="disbursement_approved",
+        )
+        if (
+            approval_request.amount != loan_application.requested_amount
+            or approval_request.currency.upper() != loan_application.terms.product.currency.upper()
+            or LoanAccount.objects.filter(application=loan_application).exists()
+        ):
+            raise ValidationError("The approved disbursement no longer matches an unposted loan application.")
+    elif approval_request.action_type.lower() == "loan_application":
+        raise ValidationError("Loan applications must complete disbursement review before payment.")
     if Payment.objects.filter(approval=approval_request).exists():
         raise ValidationError("This approved request has already been paid.")
 
@@ -409,6 +449,133 @@ def disburse_request(request, request_id):
                     currency=approval_request.currency,
                     status="paid",
                 )
+                if loan_application is not None:
+                    today = timezone.localdate()
+                    periods = FiscalPeriod.objects.select_for_update().filter(
+                        starts_on__lte=today,
+                        ends_on__gte=today,
+                        status__iexact="open",
+                    )
+                    if periods.count() != 1:
+                        raise ValidationError(
+                            "Configure exactly one open fiscal period covering the disbursement date."
+                        )
+                    principal_mapping = LoanGLMapping.objects.select_related("gl_account").filter(
+                        terms=loan_application.terms,
+                        posting_role__iexact="principal_receivable",
+                    )
+                    if principal_mapping.count() != 1:
+                        raise ValidationError(
+                            "Configure exactly one principal_receivable ledger map for these loan terms."
+                        )
+                    principal_gl = principal_mapping.get().gl_account
+                    settlement_gl = settlement.gl_account
+                    currency = loan_application.terms.product.currency.upper()
+                    if (
+                        principal_gl.pk == settlement_gl.pk
+                        or principal_gl.account_type.lower() not in ("asset", "assets")
+                        or settlement_gl.account_type.lower() not in ("asset", "assets")
+                        or any(
+                            gl.currency.upper() != currency or gl.status.lower() != "active"
+                            for gl in (principal_gl, settlement_gl)
+                        )
+                    ):
+                        raise ValidationError(
+                            "Loan principal and settlement mappings must be distinct active asset accounts in the loan currency."
+                        )
+
+                    from .operations_extension import build_monthly_schedule
+
+                    try:
+                        schedule_rows = build_monthly_schedule(
+                            approval_request.amount,
+                            loan_application.terms.annual_rate,
+                            loan_application.tenor_months,
+                            loan_application.terms.grace_period,
+                            loan_application.reviewed_schedule_on or today,
+                        )
+                    except ValueError as exc:
+                        raise ValidationError(str(exc)) from exc
+
+                    period = periods.get()
+                    loan = LoanAccount.objects.create(
+                        application=loan_application,
+                        loan_no=f"LN-{uuid4().hex[:16].upper()}",
+                        approved_principal=approval_request.amount,
+                        agreed_rate=loan_application.terms.annual_rate,
+                        opened_on=today,
+                        status="active",
+                    )
+                    journal = JournalEntry.objects.create(
+                        period=period,
+                        branch=loan_application.member.branch,
+                        approval=approval_request,
+                        posted_by=account,
+                        posting_reference=reference,
+                        effective_on=today,
+                        posted_at=timezone.now(),
+                        status="posted",
+                    )
+                    JournalLine.objects.create(
+                        journal=journal,
+                        gl_account=principal_gl,
+                        line_no=1,
+                        debit=approval_request.amount,
+                        credit=0,
+                    )
+                    JournalLine.objects.create(
+                        journal=journal,
+                        gl_account=settlement_gl,
+                        line_no=2,
+                        debit=0,
+                        credit=approval_request.amount,
+                    )
+                    PaymentPosting.objects.create(
+                        payment=payment,
+                        journal=journal,
+                        posting_type="loan_disbursement",
+                    )
+                    LoanEvent.objects.create(
+                        loan=loan,
+                        journal=journal,
+                        payment=payment,
+                        kind="disbursement",
+                        amount=approval_request.amount,
+                        value_date=today,
+                    )
+                    schedule = LoanSchedule.objects.create(
+                        loan=loan,
+                        version_no=1,
+                        effective_on=loan_application.reviewed_schedule_on or today,
+                        status="current",
+                    )
+                    LoanInstallment.objects.bulk_create([
+                        LoanInstallment(
+                            schedule=schedule,
+                            installment_no=row["installment_no"],
+                            due_on=row["due_on"],
+                            principal_due=row["principal_due"],
+                            interest_due=row["interest_due"],
+                            fee_due=row["fee_due"],
+                        )
+                        for row in schedule_rows
+                    ])
+                    loan_application.status = "disbursed"
+                    loan_application.save(update_fields=["status"])
+                    AuditEvent.objects.create(
+                        staff_actor=account,
+                        branch=loan_application.member.branch,
+                        action="loan_disbursement_posted",
+                        entity_type="LoanAccount",
+                        entity_key=str(loan.pk),
+                        occurred_at=timezone.now(),
+                        outcome="posted",
+                        redacted_change={
+                            "loan_no": loan.loan_no,
+                            "principal": str(loan.approved_principal),
+                            "tenor_months": loan_application.tenor_months,
+                        },
+                    )
                 AuditEvent.objects.create(
                     staff_actor=account,
                     branch=approval_request.branch,

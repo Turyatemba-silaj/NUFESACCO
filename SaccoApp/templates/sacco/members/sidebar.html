@@ -191,6 +191,7 @@
         <div class="sidebar-section">
           <button type="button" class="sidebar-section-label" aria-expanded="false" aria-controls="sidebar-payments">Payments &amp; control</button>
           <div class="sidebar-section-links" id="sidebar-payments" hidden>
+            <a href="{% url 'sacco_savings:teller-day' %}">Teller start / end of day</a>
             <a href="{% url 'sacco_central:payment-requests' %}">Payment requests</a>
             <a href="{% url 'sacco_central:approval-inbox' %}">Approval inbox</a>
             {% if perms.SaccoApp.view_payment %}

@@ -11,8 +11,10 @@ from .savings_workflow import (
     AccountOpeningForm,
     eligible_dividend_allocations,
     post_cash_deposit,
+    post_cash_withdrawal,
     share_capital_balance,
 )
+from .operations_extension import post_dividend_allocation
 
 
 class SavingsPostingTests(TestCase):
@@ -71,6 +73,48 @@ class SavingsPostingTests(TestCase):
         self.assertFalse(m.Payment.objects.exists())
         self.assertFalse(m.JournalEntry.objects.exists())
 
+    def test_savings_withdrawal_posts_against_cash_and_respects_balance(self):
+        post_cash_deposit(
+            self.user,
+            self.account.pk,
+            self.session.pk,
+            Decimal("100000.00"),
+            uuid4(),
+        )
+        token = uuid4()
+        amount = Decimal("25000.00")
+        entry = post_cash_withdrawal(
+            self.user,
+            self.account.pk,
+            self.session.pk,
+            amount,
+            token,
+        )
+        self.assertEqual(entry.pk, post_cash_withdrawal(
+            self.user,
+            self.account.pk,
+            self.session.pk,
+            amount,
+            token,
+        ).pk)
+        self.assertEqual(entry.direction, "debit")
+        self.assertEqual(
+            list(
+                m.JournalLine.objects.filter(journal=entry.journal_line.journal)
+                .order_by("line_no")
+                .values_list("debit", "credit")
+            ),
+            [(amount, Decimal("0")), (Decimal("0"), amount)],
+        )
+        with self.assertRaises(ValidationError):
+            post_cash_withdrawal(
+                self.user,
+                self.account.pk,
+                self.session.pk,
+                Decimal("80000.00"),
+                uuid4(),
+            )
+
     def test_dividends_use_share_capital_not_savings_or_juniors(self):
         member = self.account.member
         share_product = m.DepositProduct.objects.create(
@@ -126,6 +170,33 @@ class SavingsPostingTests(TestCase):
         self.assertEqual(allocation.share_account, share_account)
         self.assertEqual(allocation.eligible_amount, Decimal("10000.00"))
         self.assertEqual(allocation.dividend_amount, Decimal("500.00"))
+        payable = m.GLAccount.objects.create(
+            account_code="DIV-PAYABLE",
+            name="Dividend payable",
+            account_type="liability",
+            currency="UGX",
+            status="active",
+        )
+        m.DepositGLMapping.objects.create(
+            product=share_product,
+            gl_account=payable,
+            posting_role="dividend_payable",
+        )
+        entry = post_dividend_allocation(self.user, allocation.pk, self.account.pk)
+        self.assertEqual(entry.account, self.account)
+        self.assertEqual(entry.amount, Decimal("500.00"))
+        self.assertEqual(
+            list(
+                m.JournalLine.objects.filter(journal=entry.journal_line.journal)
+                .order_by("line_no")
+                .values_list("debit", "credit")
+            ),
+            [(Decimal("500.00"), Decimal("0")), (Decimal("0"), Decimal("500.00"))],
+        )
+        self.assertEqual(
+            post_dividend_allocation(self.user, allocation.pk, self.account.pk).pk,
+            entry.pk,
+        )
 
     def test_juniors_account_requires_guardians_child_record(self):
         member = self.account.member

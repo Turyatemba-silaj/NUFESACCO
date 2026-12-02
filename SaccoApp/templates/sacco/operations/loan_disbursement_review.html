@@ -1,0 +1,49 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}Review loan disbursement{% endblock %}
+{% block content %}
+<section class="narrow">
+  <div class="heading">
+    <div>
+      <p class="eyebrow">Loan application {{ application.application_no }}</p>
+      <h1>Review disbursement schedule</h1>
+      <p class="muted">{{ application.member.full_name }} · {{ application.terms.product.name }}</p>
+    </div>
+  </div>
+  <div class="card card-body">
+    <p><strong>Principal:</strong> {{ application.terms.product.currency }} {{ application.requested_amount }}</p>
+    <p><strong>Annual rate:</strong> {{ application.terms.annual_rate }}%</p>
+    <p><strong>Schedule effective date:</strong> {{ application.reviewed_schedule_on|default:"Today" }}</p>
+    <p><strong>Tenor:</strong> {{ application.tenor_months }} months, including
+      {{ application.terms.grace_period }} grace months.</p>
+    {% if schedule_error %}
+      <p class="error">{{ schedule_error }}</p>
+    {% else %}
+      <div class="scroll" tabindex="0" role="region" aria-label="Proposed monthly repayment schedule">
+        <table>
+          <thead><tr><th>Installment</th><th>Due date</th><th>Principal</th><th>Interest</th><th>Total due</th></tr></thead>
+          <tbody>
+            {% for row in schedule %}
+              <tr>
+                <td>{{ row.installment_no }}</td>
+                <td>{{ row.due_on }}</td>
+                <td>{{ row.principal_due }}</td>
+                <td>{{ row.interest_due }}</td>
+                <td>{{ row.total_due }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="field">{{ form.reviewed }} {{ form.reviewed.label_tag }}{{ form.reviewed.errors }}</div>
+      <div class="actions">
+        <button class="button" type="submit" {% if schedule_error %}disabled{% endif %}>Submit for disbursement approval</button>
+        <a class="button secondary" href="{% url 'sacco_operations:list' 'loan-applications' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

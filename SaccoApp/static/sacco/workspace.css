@@ -50,6 +50,24 @@ main .field :is(input, select, textarea):focus {
 }
 .sacco-directory li a:hover { text-decoration: underline; }
 
+.setup-readiness { margin-bottom: 1.25rem; }
+.setup-readiness .section-heading { margin-bottom: .45rem; }
+.setup-readiness .eyebrow { margin: 0 0 .2rem; color: var(--brand); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+.setup-readiness h2 { margin: 0; font-size: 1.15rem; }
+.readiness-summary { color: var(--muted); font-size: .82rem; font-weight: 700; }
+.readiness-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem 1rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.readiness-list li { display: grid; grid-template-columns: 1.8rem minmax(0, 1fr) auto; align-items: center; gap: .65rem; padding: .65rem; border: 1px solid var(--line); border-radius: .55rem; }
+.readiness-state { display: grid; width: 1.6rem; height: 1.6rem; place-items: center; border-radius: 50%; background: #fff3cd; color: #735b00; font-weight: 900; }
+.readiness-state.is-ready { background: #dff3e8; color: #17654f; }
+.readiness-list li div { display: grid; gap: .1rem; }
+.readiness-list small { color: var(--muted); font-size: .76rem; line-height: 1.35; }
+.readiness-list a { font-size: .78rem; font-weight: 800; white-space: nowrap; }
+.teller-day-grid { display: grid; grid-template-columns: minmax(17rem, .8fr) minmax(0, 1.2fr); gap: 1rem; }
+.teller-day-grid h2 { margin: 0 0 .45rem; font-size: 1.15rem; }
+.teller-session { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.teller-session h3 { margin: 0; color: var(--brand-dark); font-size: 1rem; }
+.teller-session .facts { margin-block: .6rem; }
+
 .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
 .metric-card {
   display: grid;
@@ -142,7 +160,7 @@ main .errorlist,
 @media (max-width: 760px) {
   main table th, main table td { padding: .65rem .75rem; }
   .sacco-directory { gap: .75rem; }
-  .dashboard-grid, .request-layout, .analytics-grid { grid-template-columns: 1fr; }
+  .dashboard-grid, .request-layout, .analytics-grid, .readiness-list, .teller-day-grid { grid-template-columns: 1fr; }
   .metric-grid { grid-template-columns: repeat(2, 1fr); }
   .inline-form { grid-template-columns: 1fr; min-width: 18rem; }
 }

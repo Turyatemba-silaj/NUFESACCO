@@ -1,0 +1,28 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}Pay dividend allocation{% endblock %}
+{% block content %}
+<section class="narrow">
+  <div class="heading">
+    <div>
+      <p class="eyebrow">{{ allocation.run.share_product.name }} · Record date {{ allocation.run.record_date }}</p>
+      <h1>Choose dividend destination</h1>
+      <p class="muted">{{ allocation.share_account.member.full_name }} · Share capital {{ allocation.eligible_amount }}</p>
+    </div>
+  </div>
+  <div class="card card-body">
+    <p><strong>Dividend:</strong> {{ allocation.run.share_product.currency }} {{ allocation.dividend_amount }}</p>
+    {% if no_destination %}<p class="error">This member has no active deposit account in the dividend currency.</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+      {% endfor %}
+      <div class="actions">
+        <button class="button" type="submit" {% if no_destination %}disabled{% endif %}>Post dividend to selected account</button>
+        <a class="button secondary" href="{% url 'sacco_operations:list' 'dividend-allocations' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

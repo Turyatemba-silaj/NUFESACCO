@@ -6,6 +6,26 @@
   {% url 'sacco_operations:reports' as report_url %}
   {% if report_url %}<a class="button" href="{{ report_url }}">Financial and operational reports</a>{% endif %}
 </div>
+<section class="card card-body setup-readiness" aria-labelledby="readiness-title">
+  <div class="section-heading">
+    <div><p class="eyebrow">Operational setup</p><h2 id="readiness-title">Before processing transactions</h2></div>
+    <span class="readiness-summary">
+      {% if readiness_checks|length %}{{ readiness_checks|length }} essential checks{% endif %}
+    </span>
+  </div>
+  <p class="muted">Complete and verify the core setup before processing member or financial activity.</p>
+  <ul class="readiness-list">
+    {% for check in readiness_checks %}
+    <li>
+      <span class="readiness-state{% if check.ready %} is-ready{% endif %}" aria-label="{% if check.ready %}Ready{% else %}Action required{% endif %}">
+        {% if check.ready %}✓{% else %}!{% endif %}
+      </span>
+      <div><strong>{{ check.title }}</strong><small>{{ check.detail }}</small></div>
+      <a href="{{ check.url }}">Review</a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
 {% if groups %}
 <div class="sacco-directory" data-sacco-directory>
   <div class="sacco-directory-search" hidden>

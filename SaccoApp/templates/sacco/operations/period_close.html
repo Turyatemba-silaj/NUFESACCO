@@ -1,0 +1,29 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}Close fiscal period{% endblock %}
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">Period end</p>
+    <h1>Close {{ period.period_code }}</h1>
+    <p class="muted">{{ period.starts_on }} to {{ period.ends_on }}</p>
+  </div>
+  <a class="button secondary" href="{% url 'sacco_operations:list' 'fiscal-periods' %}">Back to periods</a>
+</div>
+<section class="card card-body period-close-checks">
+  <h2>Close readiness</h2>
+  {% if blockers %}
+  <p class="muted">Resolve each item before the period can be closed.</p>
+  <ul class="errorlist">
+    {% for blocker in blockers %}<li>{{ blocker }}</li>{% endfor %}
+  </ul>
+  {% elif period.status|lower == "open" %}
+  <p>All close checks passed. Closing is final and blocks new postings to this period.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="button" type="submit">Confirm period close</button>
+  </form>
+  {% else %}
+  <p class="muted">This period is already {{ period.status }}.</p>
+  {% endif %}
+</section>
+{% endblock %}

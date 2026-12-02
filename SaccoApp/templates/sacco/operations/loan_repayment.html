@@ -1,0 +1,32 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}Record loan repayment{% endblock %}
+{% block content %}
+<section class="narrow">
+  <div class="heading">
+    <div>
+      <p class="eyebrow">{{ loan.loan_no }} · {{ loan.application.member.full_name }}</p>
+      <h1>Record loan repayment</h1>
+    </div>
+  </div>
+  <div class="card card-body">
+    <p><strong>Principal outstanding:</strong> {{ loan.application.terms.product.currency }} {{ principal_outstanding }}</p>
+    <p><strong>Interest currently due:</strong> {{ loan.application.terms.product.currency }} {{ interest_due }}</p>
+    <p class="muted">Payments are allocated to principal first, then to interest currently due.</p>
+    {% if no_till %}<p class="error">Open a till session in this member's branch before recording a cash repayment.</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="field">
+          {{ field.label_tag }}{{ field }}{{ field.errors }}
+          {% if field.help_text %}<small class="help">{{ field.help_text }}</small>{% endif %}
+        </div>
+      {% endfor %}
+      <div class="actions">
+        <button class="button" type="submit" {% if no_till %}disabled{% endif %}>Post repayment</button>
+        <a class="button secondary" href="{% url 'sacco_operations:list' 'loan-accounts' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

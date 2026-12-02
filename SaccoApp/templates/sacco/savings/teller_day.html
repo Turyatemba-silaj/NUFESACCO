@@ -1,0 +1,63 @@
+{% extends "sacco/members/base.html" %}
+{% block title %}Teller start and end of day{% endblock %}
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">Cash operations</p>
+    <h1>Teller start / end of day</h1>
+    <p class="muted">Open your assigned till with a counted float, then reconcile and close it at the end of the day.</p>
+  </div>
+</div>
+
+<div class="teller-day-grid">
+  <section class="card card-body">
+    <h2>Start of day</h2>
+    <p class="muted">Count and record the cash float before accepting transactions.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="open">
+      {{ open_form.non_field_errors }}
+      {% for field in open_form %}
+      <div class="field">
+        {{ field.label_tag }}{{ field }}{{ field.errors }}
+        {% if field.help_text %}<small class="help">{{ field.help_text }}</small>{% endif %}
+      </div>
+      {% endfor %}
+      <button class="button" type="submit">Open till</button>
+    </form>
+  </section>
+
+  <section class="card card-body">
+    <h2>End of day</h2>
+    <p class="muted">Count physical cash, compare it with posted till activity, and explain any difference.</p>
+    {% for session, expected_cash, form in session_rows %}
+    <article class="teller-session">
+      <h3>{{ session.till.till_code }} · {{ session.till.branch.name }}</h3>
+      <dl class="facts">
+        <div><dt>Opened</dt><dd>{{ session.opened_at }}</dd></div>
+        <div><dt>Opening float</dt><dd>{{ session.opening_cash }}</dd></div>
+        <div><dt>Expected cash</dt><dd>{{ expected_cash }}</dd></div>
+      </dl>
+      {% if can_close %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="close">
+        <input type="hidden" name="session_id" value="{{ session.pk }}">
+        {{ form.non_field_errors }}
+        {% for field in form %}
+        <div class="field">
+          {{ field.label_tag }}{{ field }}{{ field.errors }}
+        </div>
+        {% endfor %}
+        <button class="button" type="submit">Reconcile and close till</button>
+      </form>
+      {% else %}
+      <p class="muted">You do not have permission to close this till session.</p>
+      {% endif %}
+    </article>
+    {% empty %}
+    <p class="empty">You have no open till sessions.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}
