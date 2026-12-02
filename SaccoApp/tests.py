@@ -30,6 +30,36 @@ class PublicHomeAndLoginTests(TestCase):
         self.assertTrue(m.UserAccount.objects.filter(auth_user=user).exists())
 
 
+class BranchCreationTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_superuser(
+            "branch-creator", password="testpass",
+        )
+
+    def test_branch_form_saves_without_preseeded_number_sequence(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("sacco_operations:branch-add"),
+            {"name": "Wakiso Nansana", "status": "active"},
+        )
+        self.assertRedirects(
+            response,
+            reverse("sacco_operations:list", kwargs={"key": "branches"}),
+        )
+        branch = m.Branch.objects.get(name="Wakiso Nansana")
+        self.assertEqual(branch.branch_code, "BR 001")
+        self.assertTrue(m.MemberNumberSequence.objects.filter(pk=2).exists())
+
+        member = m.Member.objects.create(
+            branch=branch,
+            full_name="Branch Setup Member",
+            joined_on=timezone.localdate(),
+            status="active",
+        )
+        self.assertEqual(member.member_no, "NUFE 001")
+        self.assertTrue(m.MemberNumberSequence.objects.filter(pk=1).exists())
+
+
 class CentralApprovalWorkflowTests(TestCase):
     def setUp(self):
         self.requester_user = get_user_model().objects.create_superuser(

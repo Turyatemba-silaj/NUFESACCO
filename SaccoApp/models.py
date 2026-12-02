@@ -1,3 +1,5 @@
+import re
+
 from django.conf import settings
 from django.db import models, router, transaction
 
@@ -19,11 +21,20 @@ class Branch(models.Model):
 
         try:
             with transaction.atomic(using=database):
-                counter = MemberNumberSequence.objects.using(database).filter(pk=2)
-                if counter.update(last_number=models.F("last_number") + 1) != 1:
-                    raise RuntimeError("Initialize the branch code counter first.")
-
+                counters = MemberNumberSequence.objects.using(database)
+                counters.get_or_create(pk=2, defaults={"last_number": 0})
+                counter = counters.filter(pk=2)
+                counter.update(last_number=models.F("last_number") + 1)
                 number = counter.values_list("last_number", flat=True).get()
+                pattern = re.compile(r"BR\s+([0-9]+)", re.IGNORECASE)
+                for code in Branch.objects.using(database).values_list(
+                    "branch_code",
+                    flat=True,
+                ).iterator():
+                    match = pattern.fullmatch((code or "").strip())
+                    if match:
+                        number = max(number, int(match.group(1)) + 1)
+                counter.update(last_number=number)
                 self.branch_code = f"BR {number:03d}"
                 return super().save(*args, **kwargs)
         except Exception:
@@ -73,10 +84,20 @@ class Member(models.Model):
 
         try:
             with transaction.atomic(using=database):
-                counter = MemberNumberSequence.objects.using(database).filter(pk=1)
-                if counter.update(last_number=models.F("last_number") + 1) != 1:
-                    raise RuntimeError("Initialize the member number counter first.")
+                counters = MemberNumberSequence.objects.using(database)
+                counters.get_or_create(pk=1, defaults={"last_number": 0})
+                counter = counters.filter(pk=1)
+                counter.update(last_number=models.F("last_number") + 1)
                 number = counter.values_list("last_number", flat=True).get()
+                pattern = re.compile(r"NUFE\s+([0-9]+)", re.IGNORECASE)
+                for member_no in Member.objects.using(database).values_list(
+                    "member_no",
+                    flat=True,
+                ).iterator():
+                    match = pattern.fullmatch((member_no or "").strip())
+                    if match:
+                        number = max(number, int(match.group(1)) + 1)
+                counter.update(last_number=number)
                 self.member_no = f"NUFE {number:03d}"
                 return super().save(*args, **kwargs)
         except Exception:
