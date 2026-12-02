@@ -26,6 +26,7 @@ from .models import (
     DepositAccount,
     DepositEntry,
     DepositProduct,
+    LoanApplication,
     LoanAccount,
 )
 
@@ -353,9 +354,11 @@ def decide_request(request, step_id):
         if decision == "rejected":
             step.request.status = "rejected"
             step.request.save(update_fields=["status"])
+            LoanApplication.objects.filter(approval=step.request).update(status="rejected")
         elif not ApprovalStep.objects.filter(request=step.request, decision__isnull=True).exists():
             step.request.status = "approved"
             step.request.save(update_fields=["status"])
+            LoanApplication.objects.filter(approval=step.request).update(status="approved")
 
         AuditEvent.objects.create(
             staff_actor=account,

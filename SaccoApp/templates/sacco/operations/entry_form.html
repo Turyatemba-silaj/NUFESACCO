@@ -3,7 +3,11 @@
 {% block content %}
 <section class="narrow">
   <div class="heading">
-    <div><p class="eyebrow">{{ module.title }}</p><h1>New record</h1><p class="muted">Complete the required details below.</p></div>
+    <div>
+      <p class="eyebrow">{{ module.title }}</p>
+      <h1>{% if module.key == "loan-applications" %}New loan application{% else %}New record{% endif %}</h1>
+      <p class="muted">{% if module.key == "loan-applications" %}Submit a member’s loan request for approval.{% else %}Complete the required details below.{% endif %}</p>
+    </div>
   </div>
   <form method="post" class="card card-body">
     {% csrf_token %}
@@ -15,7 +19,7 @@
       </div>
     {% endfor %}
     <div class="actions">
-      <button type="submit" class="button">Save record</button>
+      <button type="submit" class="button">{% if module.key == "loan-applications" %}Submit application{% else %}Save record{% endif %}</button>
       <a class="button secondary" href="{% url 'sacco_operations:list' module.key %}">Cancel</a>
     </div>
   </form>

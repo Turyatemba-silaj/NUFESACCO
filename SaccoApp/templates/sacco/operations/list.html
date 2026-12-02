@@ -5,7 +5,9 @@
 <div class="heading">
   <h1>{{ module.title }}</h1>
   {% if can_add_operation %}
-    <a class="button" href="{% url 'sacco_operations:record-add' module.key %}">Add record</a>
+    <a class="button" href="{% url 'sacco_operations:record-add' module.key %}">
+      {% if module.key == "loan-applications" %}New loan application{% else %}Add record{% endif %}
+    </a>
   {% endif %}
   {% if module.key == "branches" and can_add_branch %}
     <a class="button" href="{% url 'sacco_operations:branch-add' %}">Add branch</a>

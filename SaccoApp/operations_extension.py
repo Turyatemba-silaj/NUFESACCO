@@ -1,18 +1,25 @@
 """Data entry and management reporting for the NUFE SACCO operations pages."""
 import csv
 from decimal import Decimal
+from uuid import uuid4
 
 from django import forms
+from django.db import transaction
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q, Sum
 from django.http import Http404, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.generic import CreateView, TemplateView
 
-from .models import Branch, GLAccount, JournalLine, LoanInstallment, Member, StatementLine
+from .models import (
+    ApprovalPolicy, ApprovalRequest, ApprovalStep, AuditEvent, Branch, GLAccount,
+    JournalLine, LoanApplication, LoanInstallment, LoanProduct, LoanTermsVersion, Member,
+    StatementLine,
+)
 from .operations_views import MODULES, OperationsListView, OperationsStaffMixin
+from .savings_workflow import branch_scope
 
 # Allowed fields for setup records. Financial workflows own postings and approvals.
 ENTRY_FIELDS = {
@@ -39,6 +46,13 @@ def permission(user, model, action="view"):
 
 
 def can_enter(user, key):
+    if key == "loan-applications":
+        required = (
+            (LoanApplication, "view"), (LoanApplication, "add"),
+            (Member, "view"), (LoanProduct, "view"), (LoanTermsVersion, "view"),
+            (ApprovalRequest, "add"), (ApprovalStep, "add"), (AuditEvent, "add"),
+        )
+        return all(permission(user, model, action) for model, action in required)
     if key not in ENTRY_FIELDS or key not in MODULES:
         return False
     model = MODULES[key].model
@@ -62,7 +76,9 @@ class OperationsCreateView(OperationsStaffMixin, CreateView):
 
     def dispatch(self, request, *args, **kwargs):
         self.key = kwargs["key"]
-        if self.key not in ENTRY_FIELDS or self.key not in MODULES:
+        if self.key not in ENTRY_FIELDS and self.key != "loan-applications":
+            raise Http404("Entry page unavailable.")
+        if self.key not in MODULES:
             raise Http404("Entry page unavailable.")
         self.model = MODULES[self.key].model
         return super().dispatch(request, *args, **kwargs)
@@ -70,6 +86,8 @@ class OperationsCreateView(OperationsStaffMixin, CreateView):
     def get_form_class(self):
         if not can_enter(self.request.user, self.key):
             raise PermissionDenied
+        if self.key == "loan-applications":
+            return LoanApplicationSubmissionForm
 
         fields = ENTRY_FIELDS[self.key]
         if self.key in ("deposit-products", "loan-products"):
@@ -90,13 +108,20 @@ class OperationsCreateView(OperationsStaffMixin, CreateView):
             )
         return form_class
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        if self.key == "loan-applications":
+            kwargs.pop("instance", None)
+            kwargs["user"] = self.request.user
+        return kwargs
+
     def get_success_url(self):
         return reverse("sacco_operations:list", kwargs={"key": self.key})
 
-    def get_context_data(self, **kwargs):
-        return super().get_context_data(**kwargs, module=MODULES[self.key])
-
     def form_valid(self, form):
+        if self.key == "loan-applications":
+            return self.create_loan_application(form)
+
         import re
 
         from django.db import router, transaction
@@ -129,6 +154,102 @@ class OperationsCreateView(OperationsStaffMixin, CreateView):
             counter.update(last_number=number)
             product.product_code = f"{prefix} {number:03d}"
             return super().form_valid(form)
+
+    def create_loan_application(self, form):
+        from .central_workflow import staff_account
+
+        member = form.cleaned_data["member"]
+        terms = form.cleaned_data["terms"]
+        amount = form.cleaned_data["requested_amount"]
+        purpose = form.cleaned_data["purpose"]
+        today = timezone.localdate()
+        policies = ApprovalPolicy.objects.filter(
+            action_type="loan_application",
+            valid_from__lte=today,
+        ).filter(
+            Q(valid_to__isnull=True) | Q(valid_to__gte=today)
+        ).filter(
+            Q(branch__isnull=True) | Q(branch=member.branch)
+        ).filter(
+            minimum_amount__lte=amount,
+        ).filter(
+            Q(maximum_amount__isnull=True) | Q(maximum_amount__gte=amount)
+        ).order_by("step_no", "pk")
+        if not policies.exists():
+            form.add_error(None, "No approval process is configured for loan applications.")
+            return self.form_invalid(form)
+
+        staff = staff_account(self.request.user)
+        if staff is None:
+            raise PermissionDenied("No active staff account is linked to this login.")
+        with transaction.atomic():
+            approval = ApprovalRequest.objects.create(
+                requested_by=staff,
+                branch=member.branch,
+                action_type="loan_application",
+                amount=amount,
+                currency=terms.product.currency.upper(),
+                purpose=purpose,
+                submitted_at=timezone.now(),
+                status="pending",
+            )
+            for policy in policies:
+                ApprovalStep.objects.create(
+                    request=approval,
+                    policy=policy,
+                    required_role=policy.required_role,
+                    step_no=policy.step_no,
+                )
+            application = LoanApplication.objects.create(
+                member=member,
+                terms=terms,
+                approval=approval,
+                application_no=f"LA-{uuid4().hex[:16].upper()}",
+                requested_amount=amount,
+                status="pending",
+            )
+            AuditEvent.objects.create(
+                staff_actor=staff,
+                branch=member.branch,
+                action="loan_application_submitted",
+                entity_type="LoanApplication",
+                entity_key=str(application.pk),
+                occurred_at=timezone.now(),
+                outcome="pending",
+                redacted_change={
+                    "application_no": application.application_no,
+                    "requested_amount": str(amount),
+                    "currency": terms.product.currency.upper(),
+                },
+            )
+        return redirect(self.get_success_url())
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(**kwargs, module=MODULES[self.key])
+
+
+class LoanApplicationSubmissionForm(forms.Form):
+    member = forms.ModelChoiceField(queryset=Member.objects.none())
+    terms = forms.ModelChoiceField(queryset=LoanTermsVersion.objects.none(), label="Loan product")
+    requested_amount = forms.DecimalField(min_value=Decimal("1"), max_digits=20, decimal_places=2)
+    purpose = forms.CharField(max_length=500, widget=forms.Textarea(attrs={"rows": 3}))
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["member"].queryset = Member.objects.filter(
+            branch__in=branch_scope(user),
+            status__iexact="active",
+        ).select_related("branch").order_by("full_name", "pk")
+        self.fields["member"].label_from_instance = lambda member: (
+            f"{member.member_no} — {member.full_name} ({member.branch.name})"
+        )
+        self.fields["terms"].queryset = LoanTermsVersion.objects.filter(
+            product__status__iexact="active",
+        ).select_related("product").order_by("product__name", "-version_no")
+        self.fields["terms"].label_from_instance = lambda terms: (
+            f"{terms.product.name} — {terms.product.currency} — {terms.annual_rate}% "
+            f"({terms.interest_method.replace('_', ' ')})"
+        )
 
 
 def normalize_currency(value):

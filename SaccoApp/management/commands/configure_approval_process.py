@@ -10,6 +10,7 @@ from SaccoApp.models import ApprovalPolicy, Role
 ACTION_TYPES = (
     "withdrawal",
     "loan_disbursement",
+    "loan_application",
     "refund",
     "expense_payment",
     "supplier_payment",
@@ -58,5 +59,5 @@ class Command(BaseCommand):
                     )
 
         self.stdout.write(self.style.SUCCESS(
-            "Configured withdrawal, loan disbursement, refund, expense, supplier and other-payment approval policies."
+            "Configured payment and loan-application maker-checker approval policies."
         ))
